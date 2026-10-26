@@ -2251,8 +2251,19 @@ func TestGetConnection(t *testing.T) {
 							},
 						},
 					}, nil, nil)
+				// deriveConnectionStatus calls GetDataSourceConnectorsWithContext to determine health
 				mockWrapper.Client.On("GetDataSourceConnectorsWithContext", mock.Anything, mock.Anything).Return(
-					&backuprecoveryv1.DataSourceConnectorList{Connectors: []backuprecoveryv1.DataSourceConnector{}}, &core.DetailedResponse{}, nil)
+					&backuprecoveryv1.DataSourceConnectorList{
+						Connectors: []backuprecoveryv1.DataSourceConnector{
+							{
+								ConnectionID: core.StringPtr("conn-123"),
+								ConnectorID:  core.StringPtr("connector-1"),
+								ConnectivityStatus: &backuprecoveryv1.ConnectorConnectivityStatus{
+									IsConnected: core.BoolPtr(true),
+								},
+							},
+						},
+					}, (*core.DetailedResponse)(nil), nil)
 			},
 			expectError: false,
 			validateResult: func(t *testing.T, result *types.ConnectionResult) {
@@ -2325,9 +2336,9 @@ func TestListConnections(t *testing.T) {
 					&backuprecoveryv1.DataSourceConnectionList{
 						Connections: []backuprecoveryv1.DataSourceConnection{
 							{
-								ConnectionID:      core.StringPtr("conn-1"),
-								ConnectionName:    core.StringPtr("connection-1"),
-								RegistrationToken: core.StringPtr("token-1"),
+								ConnectionID:   core.StringPtr("conn-1"),
+								ConnectionName: core.StringPtr("connection-1"),
+								// no RegistrationToken so generateRegistrationTokenIfMissing will be called
 							},
 							{
 								ConnectionID:      core.StringPtr("conn-2"),
@@ -2336,8 +2347,13 @@ func TestListConnections(t *testing.T) {
 							},
 						},
 					}, nil, nil)
+				// generateRegistrationTokenIfMissing calls this for each connection without a token
+				mockWrapper.Client.On("GenerateDataSourceConnectionRegistrationToken", mock.Anything).Return(
+					core.StringPtr("generated-token"), (*core.DetailedResponse)(nil), nil).Times(2)
+				// deriveConnectionStatus calls this for each connection
 				mockWrapper.Client.On("GetDataSourceConnectorsWithContext", mock.Anything, mock.Anything).Return(
-					&backuprecoveryv1.DataSourceConnectorList{Connectors: []backuprecoveryv1.DataSourceConnector{}}, &core.DetailedResponse{}, nil)
+					&backuprecoveryv1.DataSourceConnectorList{Connectors: []backuprecoveryv1.DataSourceConnector{}},
+					(*core.DetailedResponse)(nil), nil).Times(2)
 			},
 			expectError: false,
 			validateResult: func(t *testing.T, results []*types.ConnectionResult) {
@@ -3071,8 +3087,10 @@ func TestCreateConnection(t *testing.T) {
 					&core.DetailedResponse{StatusCode: 200},
 					nil,
 				).Once()
-				mockWrapper.Client.On("GetDataSourceConnectorsWithContext", mock.Anything, mock.Anything).Return(
-					&backuprecoveryv1.DataSourceConnectorList{Connectors: []backuprecoveryv1.DataSourceConnector{}}, &core.DetailedResponse{}, nil)
+					// GetConnectionByName calls deriveConnectionStatus
+					mockWrapper.Client.On("GetDataSourceConnectorsWithContext", mock.Anything, mock.Anything).Return(
+						&backuprecoveryv1.DataSourceConnectorList{Connectors: []backuprecoveryv1.DataSourceConnector{}},
+						(*core.DetailedResponse)(nil), nil).Once()
 			},
 			expectError: false,
 			validateResult: func(t *testing.T, result *types.ConnectionResult) {
@@ -3152,12 +3170,26 @@ func TestGetConnectionByName(t *testing.T) {
 					&core.DetailedResponse{StatusCode: 200},
 					nil,
 				).Once()
-				mockWrapper.Client.On("GetDataSourceConnectorsWithContext", mock.Anything, mock.Anything).Return(
-					&backuprecoveryv1.DataSourceConnectorList{Connectors: []backuprecoveryv1.DataSourceConnector{}}, &core.DetailedResponse{}, nil)
+					// deriveConnectionStatus calls GetDataSourceConnectorsWithContext to determine health
+					mockWrapper.Client.On("GetDataSourceConnectorsWithContext", mock.Anything, mock.Anything).Return(
+						&backuprecoveryv1.DataSourceConnectorList{
+							Connectors: []backuprecoveryv1.DataSourceConnector{
+								{
+									ConnectionID: core.StringPtr("conn-123"),
+									ConnectorID:  core.StringPtr("connector-1"),
+									ConnectivityStatus: &backuprecoveryv1.ConnectorConnectivityStatus{
+										IsConnected: core.BoolPtr(true),
+									},
+								},
+							},
+						}, (*core.DetailedResponse)(nil), nil)
 			},
 			expectError: false,
 			validateResult: func(t *testing.T, result *types.ConnectionResult) {
 				assert.Equal(t, "conn-123", result.ConnectionID)
+				// Regression: Type (platform type) was dropped, so DeployConnector could not
+				// resolve the chart from BRS metadata for an existing connection.
+				assert.Equal(t, "kPhysical", result.Type)
 			},
 		},
 		{

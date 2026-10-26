@@ -17,6 +17,89 @@ import (
 	"github.com/IBM/ibm-backup-recovery-sdk-go/migrationv2/middlelevel/connectors"
 )
 
+// normalizeBackupStatus maps raw BRS ArchivalTargetResult status strings to the
+// well-known types.BackupStatus* constants. Unknown values are returned as-is.
+func normalizeBackupStatus(raw string) string {
+	switch raw {
+	case backuprecoveryv1.ArchivalTargetResult_Status_Accepted:
+		return types.BackupStatusAccepted
+	case backuprecoveryv1.ArchivalTargetResult_Status_Running:
+		return types.BackupStatusRunning
+	case backuprecoveryv1.ArchivalTargetResult_Status_Paused:
+		return types.BackupStatusPaused
+	case backuprecoveryv1.ArchivalTargetResult_Status_Canceling:
+		return types.BackupStatusCanceling
+	case backuprecoveryv1.ArchivalTargetResult_Status_Canceled:
+		return types.BackupStatusCanceled
+	case backuprecoveryv1.ArchivalTargetResult_Status_Finalizing:
+		return types.BackupStatusFinalizing
+	case backuprecoveryv1.ArchivalTargetResult_Status_Succeeded:
+		return types.BackupStatusSucceeded
+	case backuprecoveryv1.ArchivalTargetResult_Status_Succeededwithwarning:
+		return types.BackupStatusSucceededWithWarning
+	case backuprecoveryv1.ArchivalTargetResult_Status_Failed:
+		return types.BackupStatusFailed
+	case backuprecoveryv1.ArchivalTargetResult_Status_Missed:
+		return types.BackupStatusMissed
+	case backuprecoveryv1.ArchivalTargetResult_Status_Onhold:
+		return types.BackupStatusOnHold
+	case backuprecoveryv1.ArchivalTargetResult_Status_Skipped:
+		return types.BackupStatusSkipped
+	default:
+		return raw
+	}
+}
+
+// normalizeRestoreStatus maps raw BRS Recovery status strings to the
+// well-known types.RestoreStatus* constants. Unknown values are returned as-is.
+func normalizeRestoreStatus(raw string) string {
+	switch raw {
+	case backuprecoveryv1.Recovery_Status_Accepted:
+		return types.RestoreStatusAccepted
+	case backuprecoveryv1.Recovery_Status_Running:
+		return types.RestoreStatusRunning
+	case backuprecoveryv1.Recovery_Status_Canceling:
+		return types.RestoreStatusCanceling
+	case backuprecoveryv1.Recovery_Status_Canceled:
+		return types.RestoreStatusCanceled
+	case backuprecoveryv1.Recovery_Status_Finalizing:
+		return types.RestoreStatusFinalizing
+	case backuprecoveryv1.Recovery_Status_Succeeded:
+		return types.RestoreStatusSucceeded
+	case backuprecoveryv1.Recovery_Status_Succeededwithwarning:
+		return types.RestoreStatusSucceededWithWarning
+	case backuprecoveryv1.Recovery_Status_Failed:
+		return types.RestoreStatusFailed
+	case backuprecoveryv1.Recovery_Status_Missed:
+		return types.RestoreStatusMissed
+	case backuprecoveryv1.Recovery_Status_Onhold:
+		return types.RestoreStatusOnHold
+	case backuprecoveryv1.Recovery_Status_Legalhold:
+		return types.RestoreStatusLegalHold
+	case backuprecoveryv1.Recovery_Status_Skipped:
+		return types.RestoreStatusSkipped
+	default:
+		return raw
+	}
+}
+
+// normalizeRegistrationStatus maps raw BRS AuthenticationStatus strings to the
+// well-known types.SourceAuthStatus* constants. Unknown values are returned as-is.
+func normalizeRegistrationStatus(raw string) string {
+	switch raw {
+	case backuprecoveryv1.SourceRegistrationResponseParams_AuthenticationStatus_Pending:
+		return types.SourceAuthStatusPending
+	case backuprecoveryv1.SourceRegistrationResponseParams_AuthenticationStatus_Scheduled:
+		return types.SourceAuthStatusScheduled
+	case backuprecoveryv1.SourceRegistrationResponseParams_AuthenticationStatus_Refreshinprogress:
+		return types.SourceAuthStatusRefreshInProgress
+	case backuprecoveryv1.SourceRegistrationResponseParams_AuthenticationStatus_Finished:
+		return types.SourceAuthStatusFinished
+	default:
+		return raw
+	}
+}
+
 // buildConnectionResults converts DataSourceConnectionList into a slice of ConnectionResult
 func buildConnectionResults(list *backuprecoveryv1.DataSourceConnectionList) []*types.ConnectionResult {
 	if list == nil || len(list.Connections) == 0 {
@@ -58,7 +141,7 @@ func buildSingleRegistrationResult(data backuprecoveryv1.SourceRegistrationRespo
 	return &types.RegistrationResult{
 		RegistrationID: safeInt64(data.ID),
 		SourceName:     extractSourceName(data.SourceInfo),
-		Status:         safeString(data.AuthenticationStatus),
+		Status:         normalizeRegistrationStatus(safeString(data.AuthenticationStatus)),
 		ConnectionID:   fmt.Sprintf("%d", *data.ConnectionID),
 		CreatedAt:      time.Now(),
 	}

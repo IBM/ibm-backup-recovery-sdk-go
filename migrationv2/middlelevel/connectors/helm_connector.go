@@ -251,14 +251,14 @@ func NewHelmConnector(kubernetesConnectorConfig *HelmKubeConnectorConfig) (*Helm
 		ApiKey: kubernetesConnectorConfig.AuthConfig.GetAPIKey(),
 	}
 
-	iksClientInstance, err := middlelevel.NewIKSClient(
-		kubernetesConnectorConfig.ContainerEndpoint,
-		kubernetesConnectorConfig.ContainerEndpointType,
-		auth,
-		log,
-		kubernetesConnectorConfig.Metrics,
-		kubernetesConnectorConfig.AccountID,
-	)
+	iksClientInstance, err := middlelevel.NewIKSClient(&middlelevel.IKSClientConfig{
+		ContainerEndpoint:     kubernetesConnectorConfig.ContainerEndpoint,
+		ContainerEndpointType: kubernetesConnectorConfig.ContainerEndpointType,
+		Authenticator:         auth,
+		Logger:                log,
+		Metrics:               kubernetesConnectorConfig.Metrics,
+		AccountID:             kubernetesConnectorConfig.AccountID,
+	})
 	if err != nil {
 		return nil, err
 	}

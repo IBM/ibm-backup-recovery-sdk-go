@@ -159,7 +159,14 @@ func NewKubernetesDataSource(name string, config *KubernetesDataSourceConfig, br
 		"clusterName", config.ClusterName,
 		"clusterType", config.ClusterType)
 
-	iksClientInstance, err := middlelevel.NewIKSClient(config.ContainerEndpoint, config.ContainerEndpointType, config.Authenticator, log, config.Metrics, config.AccountID)
+	iksClientInstance, err := middlelevel.NewIKSClient(&middlelevel.IKSClientConfig{
+		ContainerEndpoint:     config.ContainerEndpoint,
+		ContainerEndpointType: config.ContainerEndpointType,
+		Authenticator:         config.Authenticator,
+		Logger:                log,
+		Metrics:               config.Metrics,
+		AccountID:             config.AccountID,
+	})
 	if err != nil {
 		log.Error(ctx, "Failed to create IKS client", logger.Err(err), "clusterName", config.ClusterName)
 		return nil, err

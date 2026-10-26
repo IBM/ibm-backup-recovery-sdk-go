@@ -25,6 +25,22 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 )
 
+// IKSClientConfig holds the configuration parameters for creating an IKS manager.
+type IKSClientConfig struct {
+	// ContainerEndpoint is the URL of the IBM Container Service API.
+	ContainerEndpoint string
+	// ContainerEndpointType is the endpoint type (e.g. "private", "link").
+	ContainerEndpointType string
+	// Authenticator is used to authenticate requests to the IKS API.
+	Authenticator core.Authenticator
+	// Logger is the structured logger instance.
+	Logger logger.Logger
+	// Metrics is the metrics collection instance. When nil, a no-op implementation is used.
+	Metrics metrics.Metrics
+	// AccountID is used for metrics and activity-tracker labeling.
+	AccountID string
+}
+
 type IksManager struct {
 	iksClient     *core.BaseService
 	endpointType  string
@@ -34,33 +50,34 @@ type IksManager struct {
 	accountID     string
 }
 
-func NewIKSClient(containerEndpoint, containerEndpointType string, authenticator core.Authenticator, log logger.Logger, m metrics.Metrics, accountID string) (*IksManager, error) {
+func NewIKSClient(cfg *IKSClientConfig) (*IksManager, error) {
 	ctx := context.Background()
 
-	log.Debug(ctx, "Initializing IKS client", "endpoint", containerEndpoint, "endpointType", containerEndpointType)
+	cfg.Logger.Debug(ctx, "Initializing IKS client", "endpoint", cfg.ContainerEndpoint, "endpointType", cfg.ContainerEndpointType)
 
 	service, err := core.NewBaseService(&core.ServiceOptions{
-		URL:           containerEndpoint,
-		Authenticator: authenticator,
+		URL:           cfg.ContainerEndpoint,
+		Authenticator: cfg.Authenticator,
 	})
 	if err != nil {
-		log.Error(ctx, "Failed to initialize IKS client", logger.Err(err), "endpoint", containerEndpoint)
+		cfg.Logger.Error(ctx, "Failed to initialize IKS client", logger.Err(err), "endpoint", cfg.ContainerEndpoint)
 		return nil, fmt.Errorf("failed to initialize kube client: %v", err)
 	}
 
+	m := cfg.Metrics
 	if m == nil {
 		m = metrics.NewNoop()
 	}
 
-	log.Info(ctx, "IKS Manager initialized successfully", "endpoint", containerEndpoint, "endpointType", containerEndpointType)
+	cfg.Logger.Info(ctx, "IKS Manager initialized successfully", "endpoint", cfg.ContainerEndpoint, "endpointType", cfg.ContainerEndpointType)
 
 	return &IksManager{
 		iksClient:     service,
-		endpointType:  containerEndpointType,
-		authenticator: authenticator,
-		logger:        log,
+		endpointType:  cfg.ContainerEndpointType,
+		authenticator: cfg.Authenticator,
+		logger:        cfg.Logger,
 		metrics:       m,
-		accountID:     accountID,
+		accountID:     cfg.AccountID,
 	}, nil
 }
 

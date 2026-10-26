@@ -370,7 +370,7 @@ func (w *DefaultWorkflowAPI) ExecuteMigration(
 	protectionGroup, err := w.taskAPI.GetProtectionGroup(ctx, protect.ProtectionGroupID)
 	if err != nil {
 		result.Status = "failed"
-		result.BackupStatus = "failed"
+		result.BackupStatus = types.BackupStatusFailed
 		result.Message = "Failed to get protection group"
 		addStep("backup_preparation", "failed", err.Error(), stepStart)
 		return result, err
@@ -385,14 +385,14 @@ func (w *DefaultWorkflowAPI) ExecuteMigration(
 	backup, err := w.ExecuteBackup(ctx, protectionGroup, migrationParams.BackupParams)
 	if err != nil {
 		result.Status = "failed"
-		result.BackupStatus = "failed"
+		result.BackupStatus = types.BackupStatusFailed
 		result.Message = "Failed to start backup"
 		addStep("backup_start", "failed", err.Error(), stepStart)
 		return result, err
 	}
 
 	result.BackupID = backup.BackupID
-	result.BackupStatus = "running"
+	result.BackupStatus = types.BackupStatusRunning
 	addStep("backup_start", "completed", "Backup started successfully", stepStart)
 
 	// Optionally wait for backup completion
@@ -401,7 +401,7 @@ func (w *DefaultWorkflowAPI) ExecuteMigration(
 		backup, err = w.taskAPI.WaitForBackup(ctx, backup.BackupID, 0)
 		if err != nil {
 			result.Status = "failed"
-			result.BackupStatus = "failed"
+			result.BackupStatus = types.BackupStatusFailed
 			result.Message = "Backup failed"
 			addStep("backup_wait", "failed", err.Error(), stepStart)
 			return result, err
@@ -422,14 +422,14 @@ func (w *DefaultWorkflowAPI) ExecuteMigration(
 	restore, err := w.ExecuteRestore(ctx, protectionGroup.ProtectionGroupID, backup.BackupID, targetSetup.RegistrationID, migrationParams.RestoreParams, sourceDataSource)
 	if err != nil {
 		result.Status = "failed"
-		result.RestoreStatus = "failed"
+		result.RestoreStatus = types.RestoreStatusFailed
 		result.Message = "Failed to start restore"
 		addStep("restore_start", "failed", err.Error(), stepStart)
 		return result, err
 	}
 
 	result.RestoreID = restore.RestoreID
-	result.RestoreStatus = "running"
+	result.RestoreStatus = types.RestoreStatusRunning
 	addStep("restore_start", "completed", "Restore started successfully", stepStart)
 
 	// Optionally wait for restore completion
@@ -438,7 +438,7 @@ func (w *DefaultWorkflowAPI) ExecuteMigration(
 		restore, err = w.taskAPI.WaitForRestore(ctx, restore.RestoreID, 0)
 		if err != nil {
 			result.Status = "failed"
-			result.RestoreStatus = "failed"
+			result.RestoreStatus = types.RestoreStatusFailed
 			result.Message = "Restore failed"
 			addStep("restore_wait", "failed", err.Error(), stepStart)
 			return result, err

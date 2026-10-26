@@ -95,7 +95,14 @@ func TestNewIKSClient(t *testing.T) {
 
 	t.Run("Success with valid authenticator and endpoint", func(t *testing.T) {
 		auth := &core.IamAuthenticator{ApiKey: "test-key"}
-		mgr, err := NewIKSClient("https://containers.cloud.ibm.com", "public", auth, log, m, "acct-1")
+		mgr, err := NewIKSClient(&IKSClientConfig{
+			ContainerEndpoint:     "https://containers.cloud.ibm.com",
+			ContainerEndpointType: "public",
+			Authenticator:         auth,
+			Logger:                log,
+			Metrics:               m,
+			AccountID:             "acct-1",
+		})
 		assert.NoError(t, err)
 		assert.NotNil(t, mgr)
 		assert.Equal(t, "public", mgr.endpointType)
@@ -104,14 +111,28 @@ func TestNewIKSClient(t *testing.T) {
 
 	t.Run("Success with nil metrics falls back to noop", func(t *testing.T) {
 		auth := &core.IamAuthenticator{ApiKey: "test-key"}
-		mgr, err := NewIKSClient("https://containers.cloud.ibm.com", "private", auth, log, nil, "acct-2")
+		mgr, err := NewIKSClient(&IKSClientConfig{
+			ContainerEndpoint:     "https://containers.cloud.ibm.com",
+			ContainerEndpointType: "private",
+			Authenticator:         auth,
+			Logger:                log,
+			Metrics:               nil,
+			AccountID:             "acct-2",
+		})
 		assert.NoError(t, err)
 		assert.NotNil(t, mgr)
 		assert.NotNil(t, mgr.metrics)
 	})
 
 	t.Run("Failure with nil authenticator", func(t *testing.T) {
-		mgr, err := NewIKSClient("https://containers.cloud.ibm.com", "public", nil, log, m, "acct-3")
+		mgr, err := NewIKSClient(&IKSClientConfig{
+			ContainerEndpoint:     "https://containers.cloud.ibm.com",
+			ContainerEndpointType: "public",
+			Authenticator:         nil,
+			Logger:                log,
+			Metrics:               m,
+			AccountID:             "acct-3",
+		})
 		assert.Error(t, err)
 		assert.Nil(t, mgr)
 		assert.Contains(t, err.Error(), "failed to initialize kube client")

@@ -57,7 +57,7 @@ func (t *DefaultTaskAPI) buildBackupRunResult(ctx context.Context, backuprun *ba
 			backupResult.StartedAt = time.UnixMicro(*archival.StartTimeUsecs)
 		}
 		if archival.Status != nil {
-			backupResult.Status = *archival.Status
+			backupResult.Status = normalizeBackupStatus(*archival.Status)
 		}
 		if archival.EndTimeUsecs != nil {
 			t := time.UnixMicro(*archival.EndTimeUsecs)

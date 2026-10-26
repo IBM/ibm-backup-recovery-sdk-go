@@ -366,6 +366,12 @@ func (t *DefaultTaskAPI) GetConnectionByName(ctx context.Context, connectionName
 		CreatedAt:      time.Now(),
 	}
 
+	// Type must be populated: DeployConnector passes it to the connector as the platform
+	// type used to resolve the chart reference/version from BRS metadata.
+	if existingConn.ConnectionEnvType != nil {
+		result.Type = *existingConn.ConnectionEnvType
+	}
+
 	if existingConn.ConnectionID != nil {
 		result.ConnectionID = *existingConn.ConnectionID
 	}
@@ -2130,9 +2136,9 @@ func (t *DefaultTaskAPI) buildRestoreResult(ctx context.Context, recovery *backu
 		RestoreID: *recovery.ID,
 	}
 
-	// Populate status
+	// Populate status using well-known RestoreStatus* constants
 	if recovery.Status != nil {
-		restoreResult.Status = *recovery.Status
+		restoreResult.Status = normalizeRestoreStatus(*recovery.Status)
 	}
 
 	// Populate top-level messages from the API (e.g. warnings, info from BRS)
