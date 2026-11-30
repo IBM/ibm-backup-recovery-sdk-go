@@ -3,6 +3,7 @@ package kubernetes
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/IBM/go-sdk-core/v5/core"
@@ -207,11 +208,111 @@ func (k *KubernetesDataSource) RecoverNamespace(ctx context.Context, groupId, ba
 	}
 	recoverTargetParams.Objects = kubernetesRecoveryObjectParams
 
+	// Cluster-scoped resource recovery
+	if cs := k8sRestoreParms.ClusterScopedResources; cs != nil {
+		if strings.TrimSpace(cs.SnapshotID) == "" {
+			return nil, errors.NewInvalidConfigError("ClusterScopedResources.SnapshotID is required", nil)
+		}
+		recoverTargetParams.RecoverClusterScopedResources = &backuprecoveryv1.RecoverClusterScopedResourcesParams{
+			SnapshotID: core.StringPtr(cs.SnapshotID),
+		}
+		if cs.IncludeObjects != nil {
+			recoverTargetParams.RecoverClusterScopedResources.IncludedClusterScopedResources = k.MapRecoveryResourceParams(cs.IncludeObjects)
+		}
+		if cs.ExcludeObjects != nil {
+			recoverTargetParams.RecoverClusterScopedResources.ExcludedClusterScopedResources = k.MapRecoveryResourceParams(cs.ExcludeObjects)
+		}
+		// BRS matches a selection against the snapshot by the resource's plural name, which callers do not
+		// know. Fill it in from the snapshot's own list of backed-up resources.
+		if err := k.resolveClusterScopedSelections(ctx, groupId, backupId, cs.SnapshotID,
+			recoverTargetParams.RecoverClusterScopedResources.IncludedClusterScopedResources,
+			recoverTargetParams.RecoverClusterScopedResources.ExcludedClusterScopedResources); err != nil {
+			return nil, err
+		}
+	}
+
 	return &backuprecoveryv1.RecoverKubernetesParamsRecoverNamespaceParams{
 		TargetEnvironment:      core.StringPtr(backuprecoveryv1.RecoverKubernetesParamsRecoverNamespaceParams_TargetEnvironment_Kkubernetes),
 		KubernetesTargetParams: recoverTargetParams,
 	}, nil
 
+}
+
+// resolveClusterScopedSelections completes each cluster-scoped selection (Kind + ApiGroup) with the plural
+// name, version and scope that BRS reports for that resource type in the snapshot. BRS rejects a selection
+// without them ("Resource of type ... was not found among the backed up resources").
+//
+// One ConstructMetaInfo call is made per restore, and only when there is a selection to resolve.
+// A selection that is not a cluster-scoped resource of the snapshot is reported as an error before the
+// restore is started.
+func (k *KubernetesDataSource) resolveClusterScopedSelections(ctx context.Context, groupId, backupId, snapshotID string, filters ...*backuprecoveryv1.KubernetesFilterParams) error {
+	needed := false
+	for _, f := range filters {
+		if f != nil && len(f.SelectedResources) > 0 {
+			needed = true
+		}
+	}
+	if !needed {
+		return nil
+	}
+
+	opts := &backuprecoveryv1.ConstructMetaInfoOptions{
+		SnapshotID:   core.StringPtr(snapshotID),
+		Environment:  core.StringPtr(backuprecoveryv1.ConstructMetaInfoOptions_Environment_Kkubernetes),
+		XIBMTenantID: core.StringPtr(k.brsClient.GetTenantId()),
+	}
+	// BRS needs the ID of the namespace object the snapshot belongs to (GetMetaInfo sends it too).
+	if mappings, mErr := k.GetBackupRunNamespaceSnapshots(groupId, backupId); mErr == nil {
+		for _, m := range mappings {
+			if m.SnapshotID == snapshotID && m.ObjectID != 0 {
+				opts.KubernetesParams = &backuprecoveryv1.ConstructMetaInfoRequestKubernetesParams{ObjectID: core.Int64Ptr(m.ObjectID)}
+				break
+			}
+		}
+	}
+	result, _, err := k.brsClient.GetBRSClient().ConstructMetaInfoWithContext(ctx, opts)
+	if err != nil {
+		return fmt.Errorf("failed to fetch the backed up resources of snapshot %s: %w", snapshotID, err)
+	}
+	var backedUp []backuprecoveryv1.ResourceInfo
+	if result != nil && result.KubernetesParams != nil {
+		backedUp = result.KubernetesParams.BackedUpResources
+	}
+
+	for _, f := range filters {
+		if f == nil {
+			continue
+		}
+		for i := range f.SelectedResources {
+			sel := &f.SelectedResources[i]
+			kind, group := core.StringNilMapper(sel.Kind), core.StringNilMapper(sel.ApiGroup)
+			entry := findBackedUpClusterScopedResource(backedUp, kind, group)
+			if entry == nil {
+				return errors.NewInvalidConfigError(fmt.Sprintf(
+					"cluster-scoped resource %q (apiGroup %q) is not among the cluster-scoped resources backed up in the snapshot",
+					kind, group), nil)
+			}
+			sel.Name = entry.Name
+			sel.Version = entry.Version
+			sel.IsClusterScoped = entry.IsClusterScoped
+		}
+	}
+	return nil
+}
+
+// findBackedUpClusterScopedResource returns the cluster-scoped entry with the given kind and API group.
+// The group is part of the key because one kind can exist in several groups.
+func findBackedUpClusterScopedResource(backedUp []backuprecoveryv1.ResourceInfo, kind, group string) *backuprecoveryv1.ResourceInfo {
+	for i := range backedUp {
+		r := &backedUp[i]
+		if r.IsClusterScoped == nil || !*r.IsClusterScoped {
+			continue
+		}
+		if core.StringNilMapper(r.Kind) == kind && core.StringNilMapper(r.ApiGroup) == group {
+			return r
+		}
+	}
+	return nil
 }
 
 // InitializeKubernetesNamespaceParams creates recovery parameters for Kubernetes namespaces.

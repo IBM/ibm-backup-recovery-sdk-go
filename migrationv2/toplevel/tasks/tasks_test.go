@@ -2349,7 +2349,7 @@ func TestListConnections(t *testing.T) {
 					}, nil, nil)
 				// generateRegistrationTokenIfMissing calls this for each connection without a token
 				mockWrapper.Client.On("GenerateDataSourceConnectionRegistrationToken", mock.Anything).Return(
-					core.StringPtr("generated-token"), (*core.DetailedResponse)(nil), nil).Times(2)
+					core.StringPtr("generated-token"), (*core.DetailedResponse)(nil), nil).Times(1)
 				// deriveConnectionStatus calls this for each connection
 				mockWrapper.Client.On("GetDataSourceConnectorsWithContext", mock.Anything, mock.Anything).Return(
 					&backuprecoveryv1.DataSourceConnectorList{Connectors: []backuprecoveryv1.DataSourceConnector{}},

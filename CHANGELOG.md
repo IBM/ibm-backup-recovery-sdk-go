@@ -1,10 +1,19 @@
 # CHANGELOG
 
+
+## 1.5.3
+
+### Content
+
+#### Defect Fixes
+
+* Internal fixes and improvements
+
 ## 1.5.2
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -12,7 +21,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -28,7 +37,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -36,7 +45,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -52,7 +61,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -68,7 +77,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -76,7 +85,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -84,7 +93,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -92,7 +101,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -100,7 +109,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -108,7 +117,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -132,7 +141,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -140,7 +149,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -148,7 +157,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -156,7 +165,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Internal fixes and improvements
 
@@ -164,7 +173,7 @@
 
 ### Content
 
-#### Defects
+#### Defect Fixes
 
 * Update dependencies
 

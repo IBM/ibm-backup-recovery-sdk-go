@@ -2948,7 +2948,15 @@ func (backupRecovery *BackupRecoveryV1) CreateProtectionGroupWithContext(ctx con
 		body["mssqlParams"] = createProtectionGroupOptions.MssqlParams
 	}
 	if createProtectionGroupOptions.KubernetesParams != nil {
-		body["kubernetesParams"] = createProtectionGroupOptions.KubernetesParams
+		// Manual changes start: resolve labelNames/excludeLabelNames to label ids
+		var kubernetesParams *KubernetesProtectionGroupParams
+		kubernetesParams, err = backupRecovery.resolveKubernetesLabelNames(ctx, createProtectionGroupOptions.XIBMTenantID, createProtectionGroupOptions.KubernetesParams)
+		if err != nil {
+			err = core.SDKErrorf(err, "", "label-name-resolve-error", common.GetComponentInfo())
+			return
+		}
+		body["kubernetesParams"] = kubernetesParams
+		// Manual changes end
 	}
 	_, err = builder.SetBodyContentJSON(body)
 	if err != nil {
@@ -3170,7 +3178,15 @@ func (backupRecovery *BackupRecoveryV1) UpdateProtectionGroupWithContext(ctx con
 		body["mssqlParams"] = updateProtectionGroupOptions.MssqlParams
 	}
 	if updateProtectionGroupOptions.KubernetesParams != nil {
-		body["kubernetesParams"] = updateProtectionGroupOptions.KubernetesParams
+		// Manual changes start: resolve labelNames/excludeLabelNames to label ids
+		var kubernetesParams *KubernetesProtectionGroupParams
+		kubernetesParams, err = backupRecovery.resolveKubernetesLabelNames(ctx, updateProtectionGroupOptions.XIBMTenantID, updateProtectionGroupOptions.KubernetesParams)
+		if err != nil {
+			err = core.SDKErrorf(err, "", "label-name-resolve-error", common.GetComponentInfo())
+			return
+		}
+		body["kubernetesParams"] = kubernetesParams
+		// Manual changes end
 	}
 	_, err = builder.SetBodyContentJSON(body)
 	if err != nil {
@@ -5596,6 +5612,89 @@ func (backupRecovery *BackupRecoveryV1) RefreshProtectionSourceByIDWithContext(c
 		core.EnrichHTTPProblem(err, "RefreshProtectionSourceById", getServiceComponentInfo())
 		err = core.SDKErrorf(err, "", "http-request-err", common.GetComponentInfo())
 		return
+	}
+
+	return
+}
+
+// PerformKubernetesComponentUpgradeAction : Perform Action on Kubernetes Component Upgrades
+// **Privileges:** ```PROTECTION_SOURCE_MODIFY``` <br><br>Perform an action on the pending Kubernetes source-side
+// component upgrades (Velero, DataMover, Dataprotect-plugin) for a registered cluster. To inspect available upgrades,
+// call GET /data-protect/sources/registrations or the entity hierarchy APIs with external metadata and review
+// componentUpgradeInfo.
+func (backupRecovery *BackupRecoveryV1) PerformKubernetesComponentUpgradeAction(performKubernetesComponentUpgradeActionOptions *PerformKubernetesComponentUpgradeActionOptions) (result *KubernetesComponentUpgradeActionResponse, response *core.DetailedResponse, err error) {
+	result, response, err = backupRecovery.PerformKubernetesComponentUpgradeActionWithContext(context.Background(), performKubernetesComponentUpgradeActionOptions)
+	err = core.RepurposeSDKProblem(err, "")
+	return
+}
+
+// PerformKubernetesComponentUpgradeActionWithContext is an alternate form of the PerformKubernetesComponentUpgradeAction method which supports a Context parameter
+func (backupRecovery *BackupRecoveryV1) PerformKubernetesComponentUpgradeActionWithContext(ctx context.Context, performKubernetesComponentUpgradeActionOptions *PerformKubernetesComponentUpgradeActionOptions) (result *KubernetesComponentUpgradeActionResponse, response *core.DetailedResponse, err error) {
+	err = core.ValidateNotNil(performKubernetesComponentUpgradeActionOptions, "performKubernetesComponentUpgradeActionOptions cannot be nil")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "unexpected-nil-param", common.GetComponentInfo())
+		return
+	}
+	err = core.ValidateStruct(performKubernetesComponentUpgradeActionOptions, "performKubernetesComponentUpgradeActionOptions")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "struct-validation-error", common.GetComponentInfo())
+		return
+	}
+
+	pathParamsMap := map[string]string{
+		"sourceId": fmt.Sprint(*performKubernetesComponentUpgradeActionOptions.SourceID),
+	}
+
+	builder := core.NewRequestBuilder(core.POST)
+	builder = builder.WithContext(ctx)
+	builder.EnableGzipCompression = backupRecovery.GetEnableGzipCompression()
+	_, err = builder.ResolveRequestURL(backupRecovery.Service.Options.URL, `/data-protect/sources/kubernetes/{sourceId}/component-upgrades/actions`, pathParamsMap)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "url-resolve-error", common.GetComponentInfo())
+		return
+	}
+
+	sdkHeaders := common.GetSdkHeaders("backup_recovery", "V1", "PerformKubernetesComponentUpgradeAction")
+	for headerName, headerValue := range sdkHeaders {
+		builder.AddHeader(headerName, headerValue)
+	}
+
+	for headerName, headerValue := range performKubernetesComponentUpgradeActionOptions.Headers {
+		builder.AddHeader(headerName, headerValue)
+	}
+	builder.AddHeader("Accept", "application/json")
+	builder.AddHeader("Content-Type", "application/json")
+
+	body := make(map[string]interface{})
+	if performKubernetesComponentUpgradeActionOptions.Action != nil {
+		body["action"] = performKubernetesComponentUpgradeActionOptions.Action
+	}
+	_, err = builder.SetBodyContentJSON(body)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "set-json-body-error", common.GetComponentInfo())
+		return
+	}
+
+	request, err := builder.Build()
+	if err != nil {
+		err = core.SDKErrorf(err, "", "build-error", common.GetComponentInfo())
+		return
+	}
+
+	var rawResponse map[string]json.RawMessage
+	response, err = backupRecovery.Service.Request(request, &rawResponse)
+	if err != nil {
+		core.EnrichHTTPProblem(err, "PerformKubernetesComponentUpgradeAction", getServiceComponentInfo())
+		err = core.SDKErrorf(err, "", "http-request-err", common.GetComponentInfo())
+		return
+	}
+	if rawResponse != nil {
+		err = core.UnmarshalModel(rawResponse, "", &result, UnmarshalKubernetesComponentUpgradeActionResponse)
+		if err != nil {
+			err = core.SDKErrorf(err, "", "unmarshal-resp-error", common.GetComponentInfo())
+			return
+		}
+		response.Result = result
 	}
 
 	return
@@ -21008,6 +21107,24 @@ func UnmarshalKubernetesAutoProtectConfig(m map[string]json.RawMessage, result i
 	return
 }
 
+// KubernetesComponentUpgradeActionResponse : Specifies the result of a Kubernetes component upgrade action.
+type KubernetesComponentUpgradeActionResponse struct {
+	// Specifies a success or informational message.
+	Message *string `json:"message,omitempty"`
+}
+
+// UnmarshalKubernetesComponentUpgradeActionResponse unmarshals an instance of KubernetesComponentUpgradeActionResponse from the specified map of raw messages.
+func UnmarshalKubernetesComponentUpgradeActionResponse(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(KubernetesComponentUpgradeActionResponse)
+	err = core.UnmarshalPrimitive(m, "message", &obj.Message)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "message-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // KubernetesFilterParams : Specifies the parameters to in/exclude objects (e.g.: volumes). An object satisfying any of these criteria will be
 // included by this filter.
 type KubernetesFilterParams struct {
@@ -21305,6 +21422,9 @@ type KubernetesProtectionGroupObjectParams struct {
 	// Specifies whether to backup pvc and related resources only.
 	BackupOnlyPvc *bool `json:"backupOnlyPvc,omitempty"`
 
+	// Specifies the object ids to be excluded for protection. This is supported for object protection on helios only.
+	ExcludeObjectIds []int64 `json:"excludeObjectIds,omitempty"`
+
 	// Specifies the parameters to in/exclude objects (e.g.: volumes). An object satisfying any of these criteria will be
 	// included by this filter.
 	ExcludeParams *KubernetesFilterParams `json:"excludeParams,omitempty"`
@@ -21356,6 +21476,11 @@ func UnmarshalKubernetesProtectionGroupObjectParams(m map[string]json.RawMessage
 	err = core.UnmarshalPrimitive(m, "backupOnlyPvc", &obj.BackupOnlyPvc)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "backupOnlyPvc-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "excludeObjectIds", &obj.ExcludeObjectIds)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "excludeObjectIds-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalModel(m, "excludeParams", &obj.ExcludeParams, UnmarshalKubernetesFilterParams)
@@ -21414,6 +21539,13 @@ func UnmarshalKubernetesProtectionGroupObjectParams(m map[string]json.RawMessage
 
 // KubernetesProtectionGroupParams : Specifies the parameters which are related to Kubernetes Protection Groups.
 type KubernetesProtectionGroupParams struct {
+	// Specifies which cluster-scoped resources are included in a Kubernetes backup. kIncludeAll: Include all
+	// cluster-scoped resources kExcludeAll: Exclude all cluster-scoped resources kDependentOnly: Include only
+	// cluster-scoped resources that are associated with the namespace-scoped resources being backed up kGranularSelection:
+	// Include/exclude selected cluster-scoped resource types. Requires object level include/exclude params with
+	// selectedResources.
+	ClusterScopedResourceInclusionPolicy *string `json:"clusterScopedResourceInclusionPolicy,omitempty"`
+
 	// Specifies if indexing of files and folders is allowed or not while backing up namespace. If allowed files and folder
 	// can be recovered.
 	EnableIndexing *bool `json:"enableIndexing,omitempty"`
@@ -21440,6 +21572,15 @@ type KubernetesProtectionGroupParams struct {
 	// IDs, the cluster generates a list of namespaces to protect, which are derived from intersections of the inner arrays
 	// and union of the outer array.
 	LabelIds [][]int64 `json:"labelIds,omitempty"`
+
+	// Manual changes start: label names, resolved to LabelIds by CreateProtectionGroup/UpdateProtectionGroup.
+	// Same shape as LabelIds, but each entry is the label name as shown in the source tree ("key:value", for example
+	// "brs-test:include"). Requires SourceID. Not sent to the API.
+	LabelNames [][]string `json:"-"`
+
+	// Same as LabelNames, resolved into ExcludeLabelIds. Not sent to the API.
+	ExcludeLabelNames [][]string `json:"-"`
+	// Manual changes end
 
 	// Specifies if CSI snapshots should be used for backup of namespaces.
 	LeverageCSISnapshot *bool `json:"leverageCSISnapshot,omitempty"`
@@ -21470,9 +21611,26 @@ type KubernetesProtectionGroupParams struct {
 	VolumeBackupFailure *bool `json:"volumeBackupFailure,omitempty"`
 }
 
+// Constants associated with the KubernetesProtectionGroupParams.ClusterScopedResourceInclusionPolicy property.
+// Specifies which cluster-scoped resources are included in a Kubernetes backup. kIncludeAll: Include all cluster-scoped
+// resources kExcludeAll: Exclude all cluster-scoped resources kDependentOnly: Include only cluster-scoped resources
+// that are associated with the namespace-scoped resources being backed up kGranularSelection: Include/exclude selected
+// cluster-scoped resource types. Requires object level include/exclude params with selectedResources.
+const (
+	KubernetesProtectionGroupParams_ClusterScopedResourceInclusionPolicy_Kdependentonly     = "kDependentOnly"
+	KubernetesProtectionGroupParams_ClusterScopedResourceInclusionPolicy_Kexcludeall        = "kExcludeAll"
+	KubernetesProtectionGroupParams_ClusterScopedResourceInclusionPolicy_Kgranularselection = "kGranularSelection"
+	KubernetesProtectionGroupParams_ClusterScopedResourceInclusionPolicy_Kincludeall        = "kIncludeAll"
+)
+
 // UnmarshalKubernetesProtectionGroupParams unmarshals an instance of KubernetesProtectionGroupParams from the specified map of raw messages.
 func UnmarshalKubernetesProtectionGroupParams(m map[string]json.RawMessage, result interface{}) (err error) {
 	obj := new(KubernetesProtectionGroupParams)
+	err = core.UnmarshalPrimitive(m, "clusterScopedResourceInclusionPolicy", &obj.ClusterScopedResourceInclusionPolicy)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "clusterScopedResourceInclusionPolicy-error", common.GetComponentInfo())
+		return
+	}
 	err = core.UnmarshalPrimitive(m, "enableIndexing", &obj.EnableIndexing)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "enableIndexing-error", common.GetComponentInfo())
@@ -22084,6 +22242,10 @@ type KubernetesRecoveryObjectParams struct {
 	// Specifies whether to recover PVCs only during recovery. Default: false.
 	RecoverPvcsOnly *bool `json:"recoverPvcsOnly,omitempty"`
 
+	// Specifies the restore hooks to be executed during recovery. Each hook is applied to the pods that match the label
+	// selector specified in the restore hook params.
+	RestoreHooks []RestoreHookParams `json:"restoreHooks,omitempty"`
+
 	// Specifies the storage class parameters for recovery of namespace.
 	StorageClass *KubernetesStorageClassParams `json:"storageClass,omitempty"`
 
@@ -22232,6 +22394,11 @@ func UnmarshalKubernetesRecoveryObjectParams(m map[string]json.RawMessage, resul
 		err = core.SDKErrorf(err, "", "recoverPvcsOnly-error", common.GetComponentInfo())
 		return
 	}
+	err = core.UnmarshalModel(m, "restoreHooks", &obj.RestoreHooks, UnmarshalRestoreHookParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "restoreHooks-error", common.GetComponentInfo())
+		return
+	}
 	err = core.UnmarshalModel(m, "storageClass", &obj.StorageClass, UnmarshalKubernetesStorageClassParams)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "storageClass-error", common.GetComponentInfo())
@@ -22316,6 +22483,10 @@ type KubernetesSourceRegistrationParams struct {
 	// Specifies the priority class name for IBM resources.
 	PriorityClassName *string `json:"priorityClassName,omitempty"`
 
+	// Specifies the base URL of the container image registry from which Kubernetes source-side components (Velero,
+	// DataMover, Dataprotect-plugin) are pulled during upgrades. This is an optional field and defaults to empty.
+	RegistryBaseURL *string `json:"registryBaseUrl,omitempty"`
+
 	// Specifies resource annotations to be applied on IBM resources.
 	ResourceAnnotations []KubernetesLabelObject `json:"resourceAnnotations,omitempty"`
 
@@ -22327,6 +22498,11 @@ type KubernetesSourceRegistrationParams struct {
 
 	// Specifies the service annotation object of Kubernetes source.
 	ServiceAnnotations []KubernetesServiceAnnotationObject `json:"serviceAnnotations,omitempty"`
+
+	// Specifies the upgrade mode for Kubernetes source-side components (Velero, DataMover, Dataprotect-plugin). 'kManual'
+	// requires manual upgrade trigger, 'kAlwaysAsk' discovers upgrades automatically but requires user approval,
+	// 'kAlwaysAllow' discovers and applies upgrades automatically.
+	UpgradeMode *string `json:"upgradeMode,omitempty"`
 
 	// Specifies the velero AWS plugin image location of the Kubernetes source.
 	VeleroAwsPluginImageLocation *string `json:"veleroAwsPluginImageLocation,omitempty"`
@@ -22377,6 +22553,16 @@ const (
 	KubernetesSourceRegistrationParams_KubernetesType_Kpersistentvolumeclaim = "kPersistentVolumeClaim"
 	KubernetesSourceRegistrationParams_KubernetesType_Kpvc                   = "kPVC"
 	KubernetesSourceRegistrationParams_KubernetesType_Kservice               = "kService"
+)
+
+// Constants associated with the KubernetesSourceRegistrationParams.UpgradeMode property.
+// Specifies the upgrade mode for Kubernetes source-side components (Velero, DataMover, Dataprotect-plugin). 'kManual'
+// requires manual upgrade trigger, 'kAlwaysAsk' discovers upgrades automatically but requires user approval,
+// 'kAlwaysAllow' discovers and applies upgrades automatically.
+const (
+	KubernetesSourceRegistrationParams_UpgradeMode_Kalwaysallow = "kAlwaysAllow"
+	KubernetesSourceRegistrationParams_UpgradeMode_Kalwaysask   = "kAlwaysAsk"
+	KubernetesSourceRegistrationParams_UpgradeMode_Kmanual      = "kManual"
 )
 
 // NewKubernetesSourceRegistrationParams : Instantiate KubernetesSourceRegistrationParams (Generic Model Constructor)
@@ -22456,6 +22642,11 @@ func UnmarshalKubernetesSourceRegistrationParams(m map[string]json.RawMessage, r
 		err = core.SDKErrorf(err, "", "priorityClassName-error", common.GetComponentInfo())
 		return
 	}
+	err = core.UnmarshalPrimitive(m, "registryBaseUrl", &obj.RegistryBaseURL)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "registryBaseUrl-error", common.GetComponentInfo())
+		return
+	}
 	err = core.UnmarshalModel(m, "resourceAnnotations", &obj.ResourceAnnotations, UnmarshalKubernetesLabelObject)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "resourceAnnotations-error", common.GetComponentInfo())
@@ -22474,6 +22665,11 @@ func UnmarshalKubernetesSourceRegistrationParams(m map[string]json.RawMessage, r
 	err = core.UnmarshalModel(m, "serviceAnnotations", &obj.ServiceAnnotations, UnmarshalKubernetesServiceAnnotationObject)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "serviceAnnotations-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "upgradeMode", &obj.UpgradeMode)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "upgradeMode-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalPrimitive(m, "veleroAwsPluginImageLocation", &obj.VeleroAwsPluginImageLocation)
@@ -27801,6 +27997,49 @@ func (options *PerformActionOnProtectionGroupRunOptions) SetHeaders(param map[st
 	return options
 }
 
+// PerformKubernetesComponentUpgradeActionOptions : The PerformKubernetesComponentUpgradeAction options.
+type PerformKubernetesComponentUpgradeActionOptions struct {
+	// Specifies the entity id of the registered Kubernetes cluster.
+	SourceID *int64 `json:"sourceId" validate:"required"`
+
+	// Specifies the action type.<br> 'Approve' approves all pending component upgrades for the cluster.
+	Action *string `json:"action,omitempty"`
+
+	// Allows users to set headers on API requests.
+	Headers map[string]string
+}
+
+// Constants associated with the PerformKubernetesComponentUpgradeActionOptions.Action property.
+// Specifies the action type.<br> 'Approve' approves all pending component upgrades for the cluster.
+const (
+	PerformKubernetesComponentUpgradeActionOptions_Action_Approve = "Approve"
+)
+
+// NewPerformKubernetesComponentUpgradeActionOptions : Instantiate PerformKubernetesComponentUpgradeActionOptions
+func (*BackupRecoveryV1) NewPerformKubernetesComponentUpgradeActionOptions(sourceID int64) *PerformKubernetesComponentUpgradeActionOptions {
+	return &PerformKubernetesComponentUpgradeActionOptions{
+		SourceID: core.Int64Ptr(sourceID),
+	}
+}
+
+// SetSourceID : Allow user to set SourceID
+func (_options *PerformKubernetesComponentUpgradeActionOptions) SetSourceID(sourceID int64) *PerformKubernetesComponentUpgradeActionOptions {
+	_options.SourceID = core.Int64Ptr(sourceID)
+	return _options
+}
+
+// SetAction : Allow user to set Action
+func (_options *PerformKubernetesComponentUpgradeActionOptions) SetAction(action string) *PerformKubernetesComponentUpgradeActionOptions {
+	_options.Action = core.StringPtr(action)
+	return _options
+}
+
+// SetHeaders : Allow user to set Headers
+func (options *PerformKubernetesComponentUpgradeActionOptions) SetHeaders(param map[string]string) *PerformKubernetesComponentUpgradeActionOptions {
+	options.Headers = param
+	return options
+}
+
 // PerformRunActionResponse : Specifies the response of the performed run action.
 type PerformRunActionResponse struct {
 	// Specifies the type of the action is performed on protection runs.
@@ -29214,6 +29453,128 @@ func UnmarshalPhysicalVolumeProtectionGroupParams(m map[string]json.RawMessage, 
 	err = core.UnmarshalPrimitive(m, "cobmrBackup", &obj.CobmrBackup)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "cobmrBackup-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// PostRecoveryHookParams : Specifies a post recovery hook command to be executed inside a running container of the restored pod after the
+// container becomes ready.
+type PostRecoveryHookParams struct {
+	// Specifies the command as a string to be executed in the post recovery hook. Example: sh -c 'touch
+	// /tmp/velero-exechook.txt'.
+	Command *string `json:"command" validate:"required"`
+
+	// Specifies the maximum command execution time in seconds. When timeout expires, process is terminated and the exec
+	// hook error policy is applied. Default: 60 seconds.
+	CommandTimeoutSecs *int64 `json:"commandTimeoutSecs,omitempty"`
+
+	// Specifies the name of the target container in which the command will be executed.
+	ContainerName *string `json:"containerName,omitempty"`
+
+	// Specifies whether to wait for the container to be ready before executing the command. Default: true.
+	WaitForReady *bool `json:"waitForReady,omitempty"`
+
+	// Specifies the maximum time to wait for the container to be ready in seconds. When timeout expires, and the container
+	// is not ready, hook is skipped and the exec hook error policy is applied. Default: 600 seconds When waitForReady is
+	// false, waitTimeoutSecs is ignored.
+	WaitTimeoutSecs *int64 `json:"waitTimeoutSecs,omitempty"`
+}
+
+// NewPostRecoveryHookParams : Instantiate PostRecoveryHookParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewPostRecoveryHookParams(command string) (_model *PostRecoveryHookParams, err error) {
+	_model = &PostRecoveryHookParams{
+		Command: core.StringPtr(command),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalPostRecoveryHookParams unmarshals an instance of PostRecoveryHookParams from the specified map of raw messages.
+func UnmarshalPostRecoveryHookParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(PostRecoveryHookParams)
+	err = core.UnmarshalPrimitive(m, "command", &obj.Command)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "command-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "commandTimeoutSecs", &obj.CommandTimeoutSecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "commandTimeoutSecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "containerName", &obj.ContainerName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "containerName-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "waitForReady", &obj.WaitForReady)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "waitForReady-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "waitTimeoutSecs", &obj.WaitTimeoutSecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "waitTimeoutSecs-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// PreRecoveryHookParams : Specifies the parameters for a pre recovery hook to be executed as part of a restore hook during recovery.
+type PreRecoveryHookParams struct {
+	// Specifies the command to be executed in the init container. Example: sh -c 'touch /tmp/velero-exechook.txt'.
+	Command *string `json:"command" validate:"required"`
+
+	// Specifies the image for the init container to be injected.
+	ContainerImage *string `json:"containerImage" validate:"required"`
+
+	// Specifies the name of the init container to be injected.
+	ContainerName *string `json:"containerName,omitempty"`
+
+	// Specifies the list of volume mounts for the pod's existing volumes.
+	VolumeMounts []RestoreHookVolumeMountParams `json:"volumeMounts,omitempty"`
+}
+
+// NewPreRecoveryHookParams : Instantiate PreRecoveryHookParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewPreRecoveryHookParams(command string, containerImage string) (_model *PreRecoveryHookParams, err error) {
+	_model = &PreRecoveryHookParams{
+		Command:        core.StringPtr(command),
+		ContainerImage: core.StringPtr(containerImage),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalPreRecoveryHookParams unmarshals an instance of PreRecoveryHookParams from the specified map of raw messages.
+func UnmarshalPreRecoveryHookParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(PreRecoveryHookParams)
+	err = core.UnmarshalPrimitive(m, "command", &obj.Command)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "command-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "containerImage", &obj.ContainerImage)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "containerImage-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "containerName", &obj.ContainerName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "containerName-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "volumeMounts", &obj.VolumeMounts, UnmarshalRestoreHookVolumeMountParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "volumeMounts-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -31577,6 +31938,14 @@ func UnmarshalQuiesceRule(m map[string]json.RawMessage, result interface{}) (err
 
 // RecoverClusterScopedResourcesParams : Specifies the parameters from where the cluster scoped resources would be recovered.
 type RecoverClusterScopedResourcesParams struct {
+	// Specifies the parameters to in/exclude objects (e.g.: volumes). An object satisfying any of these criteria will be
+	// included by this filter.
+	ExcludedClusterScopedResources *KubernetesFilterParams `json:"excludedClusterScopedResources,omitempty"`
+
+	// Specifies the parameters to in/exclude objects (e.g.: volumes). An object satisfying any of these criteria will be
+	// included by this filter.
+	IncludedClusterScopedResources *KubernetesFilterParams `json:"includedClusterScopedResources,omitempty"`
+
 	// Specifies the snapshot id of the namespace from where the cluster scoped resources are to be recovered.
 	SnapshotID *string `json:"snapshotId,omitempty"`
 }
@@ -31584,6 +31953,16 @@ type RecoverClusterScopedResourcesParams struct {
 // UnmarshalRecoverClusterScopedResourcesParams unmarshals an instance of RecoverClusterScopedResourcesParams from the specified map of raw messages.
 func UnmarshalRecoverClusterScopedResourcesParams(m map[string]json.RawMessage, result interface{}) (err error) {
 	obj := new(RecoverClusterScopedResourcesParams)
+	err = core.UnmarshalModel(m, "excludedClusterScopedResources", &obj.ExcludedClusterScopedResources, UnmarshalKubernetesFilterParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "excludedClusterScopedResources-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "includedClusterScopedResources", &obj.IncludedClusterScopedResources, UnmarshalKubernetesFilterParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "includedClusterScopedResources-error", common.GetComponentInfo())
+		return
+	}
 	err = core.UnmarshalPrimitive(m, "snapshotId", &obj.SnapshotID)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "snapshotId-error", common.GetComponentInfo())
@@ -35239,6 +35618,118 @@ func UnmarshalResourceInstance(m map[string]json.RawMessage, result interface{})
 	err = core.UnmarshalPrimitive(m, "entityId", &obj.EntityID)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "entityId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "name", &obj.Name)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "name-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RestoreHookParams : Specifies the parameters for a restore hook to be executed during recovery.
+type RestoreHookParams struct {
+	// Specifies the label selector to select the pods on which the restore hook will be executed. This is an AND label
+	// selector: all key-value pairs must match on a pod for the hooks to be applied.
+	LabelSelector []KubernetesLabel `json:"labelSelector" validate:"required"`
+
+	// Specifies the name of the restore hook.
+	Name *string `json:"name,omitempty"`
+
+	// Specifies the error handling policy to be applied when a post recovery hook fails. Default is 'kFail', which means
+	// restore is marked as failed.
+	PostHookErrorPolicy *string `json:"postHookErrorPolicy" validate:"required"`
+
+	// Specifies the list of post recovery hooks to be executed as part of the restore hook. The commands are executed
+	// inside a running container of the restored pod after the container becomes ready.
+	PostRecoveryHooks []PostRecoveryHookParams `json:"postRecoveryHooks,omitempty"`
+
+	// Specifies the maximum time to wait for pre recovery hook to complete. When timeout expires, restore is marked as
+	// failed. Default: 600 seconds.
+	PreRecoveryHookTimeoutSecs *int64 `json:"preRecoveryHookTimeoutSecs,omitempty"`
+
+	// Specifies the list of pre recovery hooks to be executed as part of the restore hook. This specifies the init
+	// containers to inject into the pod spec. The init containers will be executed before the application container.
+	PreRecoveryHooks []PreRecoveryHookParams `json:"preRecoveryHooks,omitempty"`
+}
+
+// Constants associated with the RestoreHookParams.PostHookErrorPolicy property.
+// Specifies the error handling policy to be applied when a post recovery hook fails. Default is 'kFail', which means
+// restore is marked as failed.
+const (
+	RestoreHookParams_PostHookErrorPolicy_Kcontinue = "kContinue"
+	RestoreHookParams_PostHookErrorPolicy_Kfail     = "kFail"
+)
+
+// NewRestoreHookParams : Instantiate RestoreHookParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewRestoreHookParams(labelSelector []KubernetesLabel, postHookErrorPolicy string) (_model *RestoreHookParams, err error) {
+	_model = &RestoreHookParams{
+		LabelSelector:       labelSelector,
+		PostHookErrorPolicy: core.StringPtr(postHookErrorPolicy),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalRestoreHookParams unmarshals an instance of RestoreHookParams from the specified map of raw messages.
+func UnmarshalRestoreHookParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RestoreHookParams)
+	err = core.UnmarshalModel(m, "labelSelector", &obj.LabelSelector, UnmarshalKubernetesLabel)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "labelSelector-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "name", &obj.Name)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "name-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "postHookErrorPolicy", &obj.PostHookErrorPolicy)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "postHookErrorPolicy-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "postRecoveryHooks", &obj.PostRecoveryHooks, UnmarshalPostRecoveryHookParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "postRecoveryHooks-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "preRecoveryHookTimeoutSecs", &obj.PreRecoveryHookTimeoutSecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "preRecoveryHookTimeoutSecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "preRecoveryHooks", &obj.PreRecoveryHooks, UnmarshalPreRecoveryHookParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "preRecoveryHooks-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RestoreHookVolumeMountParams : Specifies the parameters for a volume mount to be used in an init container as part of a restore hook during
+// recovery.
+type RestoreHookVolumeMountParams struct {
+	// Specifies path within the container at which the volume should be mounted.
+	MountPath *string `json:"mountPath,omitempty"`
+
+	// Specifies the name of the volume to be mounted. This should match with the name of one of the volumes present in the
+	// pod spec.
+	Name *string `json:"name,omitempty"`
+}
+
+// UnmarshalRestoreHookVolumeMountParams unmarshals an instance of RestoreHookVolumeMountParams from the specified map of raw messages.
+func UnmarshalRestoreHookVolumeMountParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RestoreHookVolumeMountParams)
+	err = core.UnmarshalPrimitive(m, "mountPath", &obj.MountPath)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "mountPath-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalPrimitive(m, "name", &obj.Name)

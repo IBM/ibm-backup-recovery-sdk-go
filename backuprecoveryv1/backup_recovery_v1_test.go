@@ -22406,8 +22406,9 @@ var _ = Describe(`BackupRecoveryV1`, func() {
 			})
 			It(`Invoke NewCreateDataSourceConnectionOptions successfully`, func() {
 				// Construct an instance of the CreateDataSourceConnectionOptions model
+				createDataSourceConnectionOptionsXIBMTenantID := "tenantId"
 				createDataSourceConnectionOptionsConnectionName := "data-source-connection"
-				createDataSourceConnectionOptionsModel := backupRecoveryService.NewCreateDataSourceConnectionOptions(createDataSourceConnectionOptionsConnectionName)
+				createDataSourceConnectionOptionsModel := backupRecoveryService.NewCreateDataSourceConnectionOptions(createDataSourceConnectionOptionsXIBMTenantID, createDataSourceConnectionOptionsConnectionName)
 				createDataSourceConnectionOptionsModel.SetConnectionName("data-source-connection")
 				createDataSourceConnectionOptionsModel.SetXIBMTenantID("tenantId")
 				createDataSourceConnectionOptionsModel.SetHeaders(map[string]string{"foo": "bar"})

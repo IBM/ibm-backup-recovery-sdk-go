@@ -540,10 +540,28 @@ type KubernetesProtectionParams struct {
 
 	Settings *ProtectionSetting `yaml:"settings,omitempty"`
 
+	// ClusterScopedResourceInclusionPolicy controls which cluster-scoped resources are backed up.
+	// Allowed values: "kIncludeAll", "kExcludeAll", "kDependentOnly", "kGranularSelection".
+	// If empty, the server default is used.
+	ClusterScopedResourceInclusionPolicy string `json:"clusterScopedResourceInclusionPolicy,omitempty" yaml:"clusterScopedResourceInclusionPolicy,omitempty"`
+
+	// ClusterScopedSelectedResources lists the cluster-scoped resources to back up. It is required
+	// when ClusterScopedResourceInclusionPolicy is "kGranularSelection" and must not be set otherwise.
+	ClusterScopedSelectedResources []ClusterScopedSelectedResource `json:"clusterScopedSelectedResources,omitempty" yaml:"clusterScopedSelectedResources,omitempty"`
+
 	// Application awareness
 	ApplicationConsistent bool   `json:"applicationConsistent"` // Use app-aware backup
 	QuiesceTimeout        int64  `json:"quiesceTimeout"`        // Quiesce timeout in seconds
 	IncludeAppLabels      string `yaml:"includeAppLabels"`
+}
+
+// ClusterScopedSelectedResource selects a cluster-scoped resource type (or specific instances of it)
+// for a protection group that uses the "kGranularSelection" inclusion policy.
+type ClusterScopedSelectedResource struct {
+	Name         string             `json:"name"`                   // plural resource name, e.g. "storageclasses", "clusterroles"
+	Kind         string             `json:"kind,omitempty"`         // optional, e.g. "StorageClass"
+	ApiGroup     string             `json:"apiGroup,omitempty"`     // optional, e.g. "storage.k8s.io"
+	ResourceList []ResourceInstance `json:"resourceList,omitempty"` // optional: specific instances; empty selects every instance of the type
 }
 
 // LabelSelector defines label-based selection criteria
@@ -758,11 +776,23 @@ type KubernetesRestoreParams struct {
 	// Example: ["app-1", "app-2"] will restore only these 2 namespaces.
 	IncludeNamespaces []string `json:"includeNamespaces,omitempty"`
 
+	// ClusterScopedResources selects the cluster-scoped resources to recover.
+	// Use TaskAPI.GetMetaInfo on the snapshot to discover the backed up resources first.
+	ClusterScopedResources *ClusterScopedResourcesRestoreParams `json:"clusterScopedResources,omitempty"`
+
 	SkipClusterCompatibilityCheck   bool                             `json:"skipClusterCompatibilityCheck,omitempty"`
 	RenameRecoveredNamespacesParams *RenameRecoveredNamespacesParams `json:"renameRecoveredNamespacesParams,omitempty"`
 	RecoverToNewTarget              bool                             `json:"recoverToNewTarget,omitempty"`
 	ZoneMappings                    []MigrationMapParams             `json:"zoneMapping,omitempty"`
 	RegionMapping                   *MigrationMapParams              `json:"regionMapping,omitempty"`
+}
+
+// ClusterScopedResourcesRestoreParams specifies which cluster-scoped resources to recover
+// and the snapshot they are recovered from.
+type ClusterScopedResourcesRestoreParams struct {
+	SnapshotID     string     `json:"snapshotID"`               // snapshot (of a namespace) to recover cluster-scoped resources from
+	IncludeObjects *K8sObject `json:"includeObjects,omitempty"` // cluster-scoped resources to include in restore
+	ExcludeObjects *K8sObject `json:"excludeObjects,omitempty"` // cluster-scoped resources to exclude from restore
 }
 
 type MigrationMapParams struct {

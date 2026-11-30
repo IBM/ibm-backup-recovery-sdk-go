@@ -329,6 +329,14 @@ func (k *KubernetesDataSource) CreateProtectionGroup(ctx context.Context, regist
 		return nil, errors.NewInvalidConfigError("KubernetesProtectionParams are required", nil)
 	}
 
+	if err := validateClusterScopedSelection(k.KubernetesProtectionParams); err != nil {
+		k.logger.Error(ctx, "Invalid cluster-scoped resource selection",
+			"operation", "CreateProtectionGroup",
+			"registrationID", registrationID,
+			"error", err.Error())
+		return nil, err
+	}
+
 	protectionGroupName := groupParams.Name
 	if protectionGroupName == "" {
 		protectionGroupName = types.DefaultProtectionGroupName + time.Now().Format("20060102150405")

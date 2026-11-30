@@ -14,6 +14,7 @@ import (
 
 	"github.com/IBM/go-sdk-core/v5/core"
 	"github.com/IBM/ibm-backup-recovery-sdk-go/backuprecoveryv1"
+	"github.com/IBM/ibm-backup-recovery-sdk-go/migrationv2/common/errors"
 	"github.com/IBM/ibm-backup-recovery-sdk-go/migrationv2/common/types"
 )
 
@@ -199,6 +200,10 @@ func (k *KubernetesDataSource) GetK8Object(uniqueNameSpaces []types.NamespaceDat
 		Objects: objs,
 	}
 
+	if policy := strings.TrimSpace(k.KubernetesProtectionParams.ClusterScopedResourceInclusionPolicy); policy != "" {
+		k8sParams.ClusterScopedResourceInclusionPolicy = core.StringPtr(policy)
+	}
+
 	// Only set Settings-related fields if Settings is not nil
 	if k.KubernetesProtectionParams.Settings != nil {
 		k8sParams.LeverageCSISnapshot = core.BoolPtr(k.KubernetesProtectionParams.Settings.CSISnapshot)
@@ -208,7 +213,57 @@ func (k *KubernetesDataSource) GetK8Object(uniqueNameSpaces []types.NamespaceDat
 			k.KubernetesProtectionParams.Settings.Labels.PersistentVolumeClaim.LogicRule)
 	}
 
+	// Granular cluster-scoped selection is carried in includeParams.selectedResources. This runs
+	// after the PVC label filter above so that filter is preserved.
+	if sel := k.KubernetesProtectionParams.ClusterScopedSelectedResources; len(sel) > 0 {
+		if k8sParams.IncludeParams == nil {
+			k8sParams.IncludeParams = &backuprecoveryv1.KubernetesFilterParams{}
+		}
+		k8sParams.IncludeParams.SelectedResources = mapClusterScopedSelection(sel)
+	}
+
 	return k8sParams
+}
+
+// validateClusterScopedSelection enforces that ClusterScopedSelectedResources and the
+// "kGranularSelection" inclusion policy are used together.
+func validateClusterScopedSelection(p *types.KubernetesProtectionParams) error {
+	granular := strings.TrimSpace(p.ClusterScopedResourceInclusionPolicy) == backuprecoveryv1.KubernetesProtectionGroupParams_ClusterScopedResourceInclusionPolicy_Kgranularselection
+	hasSelection := len(p.ClusterScopedSelectedResources) > 0
+	switch {
+	case granular && !hasSelection:
+		return errors.NewInvalidConfigError("ClusterScopedSelectedResources is required when ClusterScopedResourceInclusionPolicy is kGranularSelection", nil)
+	case !granular && hasSelection:
+		return errors.NewInvalidConfigError("ClusterScopedSelectedResources can only be set when ClusterScopedResourceInclusionPolicy is kGranularSelection", nil)
+	}
+	for i, r := range p.ClusterScopedSelectedResources {
+		if strings.TrimSpace(r.Name) == "" {
+			return errors.NewInvalidConfigError(fmt.Sprintf("ClusterScopedSelectedResources[%d].Name is required", i), nil)
+		}
+	}
+	return nil
+}
+
+func mapClusterScopedSelection(sel []types.ClusterScopedSelectedResource) []backuprecoveryv1.ResourceInfo {
+	out := make([]backuprecoveryv1.ResourceInfo, 0, len(sel))
+	for _, r := range sel {
+		info := backuprecoveryv1.ResourceInfo{Name: core.StringPtr(r.Name)}
+		if r.Kind != "" {
+			info.Kind = core.StringPtr(r.Kind)
+		}
+		if r.ApiGroup != "" {
+			info.ApiGroup = core.StringPtr(r.ApiGroup)
+		}
+		for _, inst := range r.ResourceList {
+			ri := backuprecoveryv1.ResourceInstance{Name: core.StringPtr(inst.Name)}
+			if inst.Id != 0 {
+				ri.EntityID = core.Int64Ptr(inst.Id)
+			}
+			info.ResourceList = append(info.ResourceList, ri)
+		}
+		out = append(out, info)
+	}
+	return out
 }
 
 func MapPvcInclusion(nsSetting types.NamespacesSetting, ns types.NamespaceData) []backuprecoveryv1.KubernetesPvcInfo {

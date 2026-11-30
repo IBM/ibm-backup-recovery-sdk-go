@@ -161,6 +161,9 @@ type BRSClientInterface interface {
 	RefreshProtectionSourceByID(refreshProtectionSourceByIdOptions *RefreshProtectionSourceByIdOptions) (response *core.DetailedResponse, err error)
 	RefreshProtectionSourceByIDWithContext(ctx context.Context, refreshProtectionSourceByIdOptions *RefreshProtectionSourceByIdOptions) (response *core.DetailedResponse, err error)
 
+	PerformKubernetesComponentUpgradeAction(performKubernetesComponentUpgradeActionOptions *PerformKubernetesComponentUpgradeActionOptions) (result *KubernetesComponentUpgradeActionResponse, response *core.DetailedResponse, err error)
+	PerformKubernetesComponentUpgradeActionWithContext(ctx context.Context, performKubernetesComponentUpgradeActionOptions *PerformKubernetesComponentUpgradeActionOptions) (result *KubernetesComponentUpgradeActionResponse, response *core.DetailedResponse, err error)
+
 	// Progress Monitor operations
 	GetProgressMonitors(getProgressMonitorsOptions *GetProgressMonitorsOptions) (result *GetTasksResult, response *core.DetailedResponse, err error)
 	GetProgressMonitorsWithContext(ctx context.Context, getProgressMonitorsOptions *GetProgressMonitorsOptions) (result *GetTasksResult, response *core.DetailedResponse, err error)
