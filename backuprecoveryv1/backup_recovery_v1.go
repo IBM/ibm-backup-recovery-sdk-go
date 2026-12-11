@@ -33,6 +33,7 @@ import (
 
 	"github.com/IBM/go-sdk-core/v5/core"
 	common "github.com/IBM/ibm-backup-recovery-sdk-go/common"
+	"github.com/go-openapi/strfmt"
 )
 
 // Manual changes
@@ -519,6 +520,12 @@ func (backupRecovery *BackupRecoveryV1) DownloadAgentWithContext(ctx context.Con
 	}
 	if downloadAgentOptions.LinuxParams != nil {
 		body["linuxParams"] = downloadAgentOptions.LinuxParams
+	}
+	if downloadAgentOptions.SapHanaParams != nil {
+		body["sapHanaParams"] = downloadAgentOptions.SapHanaParams
+	}
+	if downloadAgentOptions.SapOracleParams != nil {
+		body["sapOracleParams"] = downloadAgentOptions.SapOracleParams
 	}
 	_, err = builder.SetBodyContentJSON(body)
 	if err != nil {
@@ -1096,6 +1103,230 @@ func (backupRecovery *BackupRecoveryV1) ListProtectionSourcesWithContext(ctx con
 			return
 		}
 		response.Result = result
+	}
+
+	return
+}
+
+// UpgradeConnectorAgents : Upgrade connector agents
+// Upgrade connector agents to the version of the connector agent installer the cluster ships. Only connections of type
+// connector agent are eligible. The request body decides the scope: an empty JSON object upgrades every connector agent
+// under all tenants (fleet-wide); tenantIds upgrades all connections under the listed tenants; connectionIds upgrades
+// just those connections; both lists may be combined. The upgrade is processed asynchronously by the cluster. This API
+// targets only connector agent type connections. If a non connector agent type connection is provided as part of
+// connectionIds, entire request will be rejected with an error. By default, the upgrade is retried forever and is
+// configurable via the retryForever flag. This returns a UUID that can be used to track the upgrade progress.
+func (backupRecovery *BackupRecoveryV1) UpgradeConnectorAgents(upgradeConnectorAgentsOptions *UpgradeConnectorAgentsOptions) (result *UpgradeConnectorAgentsResponseBody, response *core.DetailedResponse, err error) {
+	result, response, err = backupRecovery.UpgradeConnectorAgentsWithContext(context.Background(), upgradeConnectorAgentsOptions)
+	err = core.RepurposeSDKProblem(err, "")
+	return
+}
+
+// UpgradeConnectorAgentsWithContext is an alternate form of the UpgradeConnectorAgents method which supports a Context parameter
+func (backupRecovery *BackupRecoveryV1) UpgradeConnectorAgentsWithContext(ctx context.Context, upgradeConnectorAgentsOptions *UpgradeConnectorAgentsOptions) (result *UpgradeConnectorAgentsResponseBody, response *core.DetailedResponse, err error) {
+	err = core.ValidateNotNil(upgradeConnectorAgentsOptions, "upgradeConnectorAgentsOptions cannot be nil")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "unexpected-nil-param", common.GetComponentInfo())
+		return
+	}
+	err = core.ValidateStruct(upgradeConnectorAgentsOptions, "upgradeConnectorAgentsOptions")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "struct-validation-error", common.GetComponentInfo())
+		return
+	}
+
+	builder := core.NewRequestBuilder(core.POST)
+	builder = builder.WithContext(ctx)
+	builder.EnableGzipCompression = backupRecovery.GetEnableGzipCompression()
+	_, err = builder.ResolveRequestURL(backupRecovery.Service.Options.URL, `/connector-agents/upgrade`, nil)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "url-resolve-error", common.GetComponentInfo())
+		return
+	}
+
+	sdkHeaders := common.GetSdkHeaders("backup_recovery", "V1", "UpgradeConnectorAgents")
+	for headerName, headerValue := range sdkHeaders {
+		builder.AddHeader(headerName, headerValue)
+	}
+
+	for headerName, headerValue := range upgradeConnectorAgentsOptions.Headers {
+		builder.AddHeader(headerName, headerValue)
+	}
+	builder.AddHeader("Accept", "application/json")
+	builder.AddHeader("Content-Type", "application/json")
+
+	body := make(map[string]interface{})
+	if upgradeConnectorAgentsOptions.TenantIds != nil {
+		body["tenantIds"] = upgradeConnectorAgentsOptions.TenantIds
+	}
+	if upgradeConnectorAgentsOptions.ConnectionIds != nil {
+		body["connectionIds"] = upgradeConnectorAgentsOptions.ConnectionIds
+	}
+	if upgradeConnectorAgentsOptions.RetryForever != nil {
+		body["retryForever"] = upgradeConnectorAgentsOptions.RetryForever
+	}
+	_, err = builder.SetBodyContentJSON(body)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "set-json-body-error", common.GetComponentInfo())
+		return
+	}
+
+	request, err := builder.Build()
+	if err != nil {
+		err = core.SDKErrorf(err, "", "build-error", common.GetComponentInfo())
+		return
+	}
+
+	var rawResponse map[string]json.RawMessage
+	response, err = backupRecovery.Service.Request(request, &rawResponse)
+	if err != nil {
+		core.EnrichHTTPProblem(err, "UpgradeConnectorAgents", getServiceComponentInfo())
+		err = core.SDKErrorf(err, "", "http-request-err", common.GetComponentInfo())
+		return
+	}
+	if rawResponse != nil {
+		err = core.UnmarshalModel(rawResponse, "", &result, UnmarshalUpgradeConnectorAgentsResponseBody)
+		if err != nil {
+			err = core.SDKErrorf(err, "", "unmarshal-resp-error", common.GetComponentInfo())
+			return
+		}
+		response.Result = result
+	}
+
+	return
+}
+
+// GetConnectorAgentsUpgradeStatus : Get the status of a connector agent upgrade run
+// Returns the current status of a connector agent upgrade run started with POST /connector-agents/upgrade. Returns
+// status, a single state that maps every tenant's state in the run to one overall state, and one status object per
+// tenant included in the run.
+func (backupRecovery *BackupRecoveryV1) GetConnectorAgentsUpgradeStatus(getConnectorAgentsUpgradeStatusOptions *GetConnectorAgentsUpgradeStatusOptions) (result *ConnectorAgentsUpgradeStatus, response *core.DetailedResponse, err error) {
+	result, response, err = backupRecovery.GetConnectorAgentsUpgradeStatusWithContext(context.Background(), getConnectorAgentsUpgradeStatusOptions)
+	err = core.RepurposeSDKProblem(err, "")
+	return
+}
+
+// GetConnectorAgentsUpgradeStatusWithContext is an alternate form of the GetConnectorAgentsUpgradeStatus method which supports a Context parameter
+func (backupRecovery *BackupRecoveryV1) GetConnectorAgentsUpgradeStatusWithContext(ctx context.Context, getConnectorAgentsUpgradeStatusOptions *GetConnectorAgentsUpgradeStatusOptions) (result *ConnectorAgentsUpgradeStatus, response *core.DetailedResponse, err error) {
+	err = core.ValidateNotNil(getConnectorAgentsUpgradeStatusOptions, "getConnectorAgentsUpgradeStatusOptions cannot be nil")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "unexpected-nil-param", common.GetComponentInfo())
+		return
+	}
+	err = core.ValidateStruct(getConnectorAgentsUpgradeStatusOptions, "getConnectorAgentsUpgradeStatusOptions")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "struct-validation-error", common.GetComponentInfo())
+		return
+	}
+
+	pathParamsMap := map[string]string{
+		"upgradeId": fmt.Sprint(*getConnectorAgentsUpgradeStatusOptions.UpgradeID),
+	}
+
+	builder := core.NewRequestBuilder(core.GET)
+	builder = builder.WithContext(ctx)
+	builder.EnableGzipCompression = backupRecovery.GetEnableGzipCompression()
+	_, err = builder.ResolveRequestURL(backupRecovery.Service.Options.URL, `/connector-agents/upgrade/{upgradeId}`, pathParamsMap)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "url-resolve-error", common.GetComponentInfo())
+		return
+	}
+
+	sdkHeaders := common.GetSdkHeaders("backup_recovery", "V1", "GetConnectorAgentsUpgradeStatus")
+	for headerName, headerValue := range sdkHeaders {
+		builder.AddHeader(headerName, headerValue)
+	}
+
+	for headerName, headerValue := range getConnectorAgentsUpgradeStatusOptions.Headers {
+		builder.AddHeader(headerName, headerValue)
+	}
+	builder.AddHeader("Accept", "application/json")
+
+	if getConnectorAgentsUpgradeStatusOptions.TenantIds != nil {
+		builder.AddQuery("tenantIds", strings.Join(getConnectorAgentsUpgradeStatusOptions.TenantIds, ","))
+	}
+	if getConnectorAgentsUpgradeStatusOptions.ConnectionIds != nil {
+		err = builder.AddQuerySlice("connectionIds", getConnectorAgentsUpgradeStatusOptions.ConnectionIds)
+		if err != nil {
+			err = core.SDKErrorf(err, "", "add-query-slice-error", common.GetComponentInfo())
+			return
+		}
+	}
+
+	request, err := builder.Build()
+	if err != nil {
+		err = core.SDKErrorf(err, "", "build-error", common.GetComponentInfo())
+		return
+	}
+
+	var rawResponse map[string]json.RawMessage
+	response, err = backupRecovery.Service.Request(request, &rawResponse)
+	if err != nil {
+		core.EnrichHTTPProblem(err, "GetConnectorAgentsUpgradeStatus", getServiceComponentInfo())
+		err = core.SDKErrorf(err, "", "http-request-err", common.GetComponentInfo())
+		return
+	}
+	if rawResponse != nil {
+		err = core.UnmarshalModel(rawResponse, "", &result, UnmarshalConnectorAgentsUpgradeStatus)
+		if err != nil {
+			err = core.SDKErrorf(err, "", "unmarshal-resp-error", common.GetComponentInfo())
+			return
+		}
+		response.Result = result
+	}
+
+	return
+}
+
+// UnregisterConnectorAgent : Unregister a connector agent
+// Unregister this connector agent from the backup instance it is claimed by. The caller must ensure the agent is not
+// linked to or in use by any source before calling. The agent makes a best-effort request to remove its server-side
+// record and then clears its local certificates and claim config. If the backend call fails or is unreachable, the
+// local state is still cleared. Deregistering an agent that is not registered also succeeds. The agent then restarts
+// briefly and comes back idle and unclaimed, ready to be re-registered with a fresh claim.
+func (backupRecovery *BackupRecoveryV1) UnregisterConnectorAgent(unregisterConnectorAgentOptions *UnregisterConnectorAgentOptions) (response *core.DetailedResponse, err error) {
+	response, err = backupRecovery.UnregisterConnectorAgentWithContext(context.Background(), unregisterConnectorAgentOptions)
+	err = core.RepurposeSDKProblem(err, "")
+	return
+}
+
+// UnregisterConnectorAgentWithContext is an alternate form of the UnregisterConnectorAgent method which supports a Context parameter
+func (backupRecovery *BackupRecoveryV1) UnregisterConnectorAgentWithContext(ctx context.Context, unregisterConnectorAgentOptions *UnregisterConnectorAgentOptions) (response *core.DetailedResponse, err error) {
+	err = core.ValidateStruct(unregisterConnectorAgentOptions, "unregisterConnectorAgentOptions")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "struct-validation-error", common.GetComponentInfo())
+		return
+	}
+
+	builder := core.NewRequestBuilder(core.DELETE)
+	builder = builder.WithContext(ctx)
+	builder.EnableGzipCompression = backupRecovery.GetEnableGzipCompression()
+	_, err = builder.ResolveRequestURL(backupRecovery.Service.Options.URL, `/v1/connector-agents/registration`, nil)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "url-resolve-error", common.GetComponentInfo())
+		return
+	}
+
+	sdkHeaders := common.GetSdkHeaders("backup_recovery", "V1", "UnregisterConnectorAgent")
+	for headerName, headerValue := range sdkHeaders {
+		builder.AddHeader(headerName, headerValue)
+	}
+
+	for headerName, headerValue := range unregisterConnectorAgentOptions.Headers {
+		builder.AddHeader(headerName, headerValue)
+	}
+
+	request, err := builder.Build()
+	if err != nil {
+		err = core.SDKErrorf(err, "", "build-error", common.GetComponentInfo())
+		return
+	}
+
+	response, err = backupRecovery.Service.Request(request, nil)
+	if err != nil {
+		core.EnrichHTTPProblem(err, "UnregisterConnectorAgent", getServiceComponentInfo())
+		err = core.SDKErrorf(err, "", "http-request-err", common.GetComponentInfo())
+		return
 	}
 
 	return
@@ -2941,6 +3172,12 @@ func (backupRecovery *BackupRecoveryV1) CreateProtectionGroupWithContext(ctx con
 	if createProtectionGroupOptions.AdvancedConfigs != nil {
 		body["advancedConfigs"] = createProtectionGroupOptions.AdvancedConfigs
 	}
+	if createProtectionGroupOptions.Db2Params != nil {
+		body["db2Params"] = createProtectionGroupOptions.Db2Params
+	}
+	if createProtectionGroupOptions.OracleParams != nil {
+		body["oracleParams"] = createProtectionGroupOptions.OracleParams
+	}
 	if createProtectionGroupOptions.PhysicalParams != nil {
 		body["physicalParams"] = createProtectionGroupOptions.PhysicalParams
 	}
@@ -2957,6 +3194,9 @@ func (backupRecovery *BackupRecoveryV1) CreateProtectionGroupWithContext(ctx con
 		}
 		body["kubernetesParams"] = kubernetesParams
 		// Manual changes end
+	}
+	if createProtectionGroupOptions.SapHanaParams != nil {
+		body["sapHanaParams"] = createProtectionGroupOptions.SapHanaParams
 	}
 	_, err = builder.SetBodyContentJSON(body)
 	if err != nil {
@@ -3171,6 +3411,12 @@ func (backupRecovery *BackupRecoveryV1) UpdateProtectionGroupWithContext(ctx con
 	if updateProtectionGroupOptions.AdvancedConfigs != nil {
 		body["advancedConfigs"] = updateProtectionGroupOptions.AdvancedConfigs
 	}
+	if updateProtectionGroupOptions.Db2Params != nil {
+		body["db2Params"] = updateProtectionGroupOptions.Db2Params
+	}
+	if updateProtectionGroupOptions.OracleParams != nil {
+		body["oracleParams"] = updateProtectionGroupOptions.OracleParams
+	}
 	if updateProtectionGroupOptions.PhysicalParams != nil {
 		body["physicalParams"] = updateProtectionGroupOptions.PhysicalParams
 	}
@@ -3187,6 +3433,9 @@ func (backupRecovery *BackupRecoveryV1) UpdateProtectionGroupWithContext(ctx con
 		}
 		body["kubernetesParams"] = kubernetesParams
 		// Manual changes end
+	}
+	if updateProtectionGroupOptions.SapHanaParams != nil {
+		body["sapHanaParams"] = updateProtectionGroupOptions.SapHanaParams
 	}
 	_, err = builder.SetBodyContentJSON(body)
 	if err != nil {
@@ -3949,6 +4198,15 @@ func (backupRecovery *BackupRecoveryV1) CreateRecoveryWithContext(ctx context.Co
 	}
 	if createRecoveryOptions.SnapshotEnvironment != nil {
 		body["snapshotEnvironment"] = createRecoveryOptions.SnapshotEnvironment
+	}
+	if createRecoveryOptions.Db2Params != nil {
+		body["db2Params"] = createRecoveryOptions.Db2Params
+	}
+	if createRecoveryOptions.OracleParams != nil {
+		body["oracleParams"] = createRecoveryOptions.OracleParams
+	}
+	if createRecoveryOptions.SapHanaParams != nil {
+		body["sapHanaParams"] = createRecoveryOptions.SapHanaParams
 	}
 	if createRecoveryOptions.PhysicalParams != nil {
 		body["physicalParams"] = createRecoveryOptions.PhysicalParams
@@ -5019,6 +5277,91 @@ func (backupRecovery *BackupRecoveryV1) SearchProtectedObjectsWithContext(ctx co
 	return
 }
 
+// PerformKubernetesComponentUpgradeAction : Perform Action on Kubernetes Component Upgrades
+// Perform an action on the pending Kubernetes source-side component upgrades (Velero, DataMover, Dataprotect-plugin)
+// for a registered cluster. Only the 'Approve' action is supported, and it applies only to sources registered with
+// upgradeMode 'kAlwaysAsk'. Approval records the decision; installation starts during a subsequent source refresh.
+func (backupRecovery *BackupRecoveryV1) PerformKubernetesComponentUpgradeAction(performKubernetesComponentUpgradeActionOptions *PerformKubernetesComponentUpgradeActionOptions) (result *KubernetesComponentUpgradeActionResponse, response *core.DetailedResponse, err error) {
+	result, response, err = backupRecovery.PerformKubernetesComponentUpgradeActionWithContext(context.Background(), performKubernetesComponentUpgradeActionOptions)
+	err = core.RepurposeSDKProblem(err, "")
+	return
+}
+
+// PerformKubernetesComponentUpgradeActionWithContext is an alternate form of the PerformKubernetesComponentUpgradeAction method which supports a Context parameter
+func (backupRecovery *BackupRecoveryV1) PerformKubernetesComponentUpgradeActionWithContext(ctx context.Context, performKubernetesComponentUpgradeActionOptions *PerformKubernetesComponentUpgradeActionOptions) (result *KubernetesComponentUpgradeActionResponse, response *core.DetailedResponse, err error) {
+	err = core.ValidateNotNil(performKubernetesComponentUpgradeActionOptions, "performKubernetesComponentUpgradeActionOptions cannot be nil")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "unexpected-nil-param", common.GetComponentInfo())
+		return
+	}
+	err = core.ValidateStruct(performKubernetesComponentUpgradeActionOptions, "performKubernetesComponentUpgradeActionOptions")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "struct-validation-error", common.GetComponentInfo())
+		return
+	}
+
+	pathParamsMap := map[string]string{
+		"sourceId": fmt.Sprint(*performKubernetesComponentUpgradeActionOptions.SourceID),
+	}
+
+	builder := core.NewRequestBuilder(core.POST)
+	builder = builder.WithContext(ctx)
+	builder.EnableGzipCompression = backupRecovery.GetEnableGzipCompression()
+	_, err = builder.ResolveRequestURL(backupRecovery.Service.Options.URL, `/data-protect/sources/kubernetes/{sourceId}/component-upgrades/actions`, pathParamsMap)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "url-resolve-error", common.GetComponentInfo())
+		return
+	}
+
+	for headerName, headerValue := range performKubernetesComponentUpgradeActionOptions.Headers {
+		builder.AddHeader(headerName, headerValue)
+	}
+
+	sdkHeaders := common.GetSdkHeaders("backup_recovery", "V1", "PerformKubernetesComponentUpgradeAction")
+	for headerName, headerValue := range sdkHeaders {
+		builder.AddHeader(headerName, headerValue)
+	}
+	builder.AddHeader("Accept", "application/json")
+	builder.AddHeader("Content-Type", "application/json")
+	if performKubernetesComponentUpgradeActionOptions.XIBMTenantID != nil {
+		builder.AddHeader("X-IBM-Tenant-Id", fmt.Sprint(*performKubernetesComponentUpgradeActionOptions.XIBMTenantID))
+	}
+
+	body := make(map[string]interface{})
+	if performKubernetesComponentUpgradeActionOptions.Action != nil {
+		body["action"] = performKubernetesComponentUpgradeActionOptions.Action
+	}
+	_, err = builder.SetBodyContentJSON(body)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "set-json-body-error", common.GetComponentInfo())
+		return
+	}
+
+	request, err := builder.Build()
+	if err != nil {
+		err = core.SDKErrorf(err, "", "build-error", common.GetComponentInfo())
+		return
+	}
+
+	var rawResponse map[string]json.RawMessage
+	response, err = backupRecovery.Service.Request(request, &rawResponse)
+	if err != nil {
+		core.EnrichHTTPProblem(err, "PerformKubernetesComponentUpgradeAction", getServiceComponentInfo())
+		err = core.SDKErrorf(err, "", "http-request-err", common.GetComponentInfo())
+		return
+	}
+	if rawResponse != nil {
+		err = core.UnmarshalModel(rawResponse, "", &result, UnmarshalKubernetesComponentUpgradeActionResponse)
+		if err != nil {
+			err = core.SDKErrorf(err, "", "unmarshal-resp-error", common.GetComponentInfo())
+			return
+		}
+		response.Result = result
+	}
+
+	return
+}
+
 // GetSourceRegistrations : Get the list of Protection Source registrations
 // Get the list of Protection Source registrations.
 func (backupRecovery *BackupRecoveryV1) GetSourceRegistrations(getSourceRegistrationsOptions *GetSourceRegistrationsOptions) (result *SourceRegistrations, response *core.DetailedResponse, err error) {
@@ -5187,6 +5530,12 @@ func (backupRecovery *BackupRecoveryV1) RegisterProtectionSourceWithContext(ctx 
 	}
 	if registerProtectionSourceOptions.PhysicalParams != nil {
 		body["physicalParams"] = registerProtectionSourceOptions.PhysicalParams
+	}
+	if registerProtectionSourceOptions.Db2Params != nil {
+		body["db2Params"] = registerProtectionSourceOptions.Db2Params
+	}
+	if registerProtectionSourceOptions.SapHanaParams != nil {
+		body["sapHanaParams"] = registerProtectionSourceOptions.SapHanaParams
 	}
 	_, err = builder.SetBodyContentJSON(body)
 	if err != nil {
@@ -5373,6 +5722,12 @@ func (backupRecovery *BackupRecoveryV1) UpdateProtectionSourceRegistrationWithCo
 	if updateProtectionSourceRegistrationOptions.LastModifiedTimestampUsecs != nil {
 		body["lastModifiedTimestampUsecs"] = updateProtectionSourceRegistrationOptions.LastModifiedTimestampUsecs
 	}
+	if updateProtectionSourceRegistrationOptions.Db2Params != nil {
+		body["db2Params"] = updateProtectionSourceRegistrationOptions.Db2Params
+	}
+	if updateProtectionSourceRegistrationOptions.SapHanaParams != nil {
+		body["sapHanaParams"] = updateProtectionSourceRegistrationOptions.SapHanaParams
+	}
 	if updateProtectionSourceRegistrationOptions.PhysicalParams != nil {
 		body["physicalParams"] = updateProtectionSourceRegistrationOptions.PhysicalParams
 	}
@@ -5535,8 +5890,19 @@ func (backupRecovery *BackupRecoveryV1) DeleteProtectionSourceRegistrationWithCo
 	for headerName, headerValue := range sdkHeaders {
 		builder.AddHeader(headerName, headerValue)
 	}
+	builder.AddHeader("Content-Type", "application/json")
 	if deleteProtectionSourceRegistrationOptions.XIBMTenantID != nil {
 		builder.AddHeader("X-IBM-Tenant-Id", fmt.Sprint(*deleteProtectionSourceRegistrationOptions.XIBMTenantID))
+	}
+
+	body := make(map[string]interface{})
+	if deleteProtectionSourceRegistrationOptions.DeleteConnectorAgent != nil {
+		body["deleteConnectorAgent"] = deleteProtectionSourceRegistrationOptions.DeleteConnectorAgent
+	}
+	_, err = builder.SetBodyContentJSON(body)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "set-json-body-error", common.GetComponentInfo())
+		return
 	}
 
 	request, err := builder.Build()
@@ -5617,88 +5983,6 @@ func (backupRecovery *BackupRecoveryV1) RefreshProtectionSourceByIDWithContext(c
 	return
 }
 
-// PerformKubernetesComponentUpgradeAction : Perform Action on Kubernetes Component Upgrades
-// **Privileges:** ```PROTECTION_SOURCE_MODIFY``` <br><br>Perform an action on the pending Kubernetes source-side
-// component upgrades (Velero, DataMover, Dataprotect-plugin) for a registered cluster. To inspect available upgrades,
-// call GET /data-protect/sources/registrations or the entity hierarchy APIs with external metadata and review
-// componentUpgradeInfo.
-func (backupRecovery *BackupRecoveryV1) PerformKubernetesComponentUpgradeAction(performKubernetesComponentUpgradeActionOptions *PerformKubernetesComponentUpgradeActionOptions) (result *KubernetesComponentUpgradeActionResponse, response *core.DetailedResponse, err error) {
-	result, response, err = backupRecovery.PerformKubernetesComponentUpgradeActionWithContext(context.Background(), performKubernetesComponentUpgradeActionOptions)
-	err = core.RepurposeSDKProblem(err, "")
-	return
-}
-
-// PerformKubernetesComponentUpgradeActionWithContext is an alternate form of the PerformKubernetesComponentUpgradeAction method which supports a Context parameter
-func (backupRecovery *BackupRecoveryV1) PerformKubernetesComponentUpgradeActionWithContext(ctx context.Context, performKubernetesComponentUpgradeActionOptions *PerformKubernetesComponentUpgradeActionOptions) (result *KubernetesComponentUpgradeActionResponse, response *core.DetailedResponse, err error) {
-	err = core.ValidateNotNil(performKubernetesComponentUpgradeActionOptions, "performKubernetesComponentUpgradeActionOptions cannot be nil")
-	if err != nil {
-		err = core.SDKErrorf(err, "", "unexpected-nil-param", common.GetComponentInfo())
-		return
-	}
-	err = core.ValidateStruct(performKubernetesComponentUpgradeActionOptions, "performKubernetesComponentUpgradeActionOptions")
-	if err != nil {
-		err = core.SDKErrorf(err, "", "struct-validation-error", common.GetComponentInfo())
-		return
-	}
-
-	pathParamsMap := map[string]string{
-		"sourceId": fmt.Sprint(*performKubernetesComponentUpgradeActionOptions.SourceID),
-	}
-
-	builder := core.NewRequestBuilder(core.POST)
-	builder = builder.WithContext(ctx)
-	builder.EnableGzipCompression = backupRecovery.GetEnableGzipCompression()
-	_, err = builder.ResolveRequestURL(backupRecovery.Service.Options.URL, `/data-protect/sources/kubernetes/{sourceId}/component-upgrades/actions`, pathParamsMap)
-	if err != nil {
-		err = core.SDKErrorf(err, "", "url-resolve-error", common.GetComponentInfo())
-		return
-	}
-
-	sdkHeaders := common.GetSdkHeaders("backup_recovery", "V1", "PerformKubernetesComponentUpgradeAction")
-	for headerName, headerValue := range sdkHeaders {
-		builder.AddHeader(headerName, headerValue)
-	}
-
-	for headerName, headerValue := range performKubernetesComponentUpgradeActionOptions.Headers {
-		builder.AddHeader(headerName, headerValue)
-	}
-	builder.AddHeader("Accept", "application/json")
-	builder.AddHeader("Content-Type", "application/json")
-
-	body := make(map[string]interface{})
-	if performKubernetesComponentUpgradeActionOptions.Action != nil {
-		body["action"] = performKubernetesComponentUpgradeActionOptions.Action
-	}
-	_, err = builder.SetBodyContentJSON(body)
-	if err != nil {
-		err = core.SDKErrorf(err, "", "set-json-body-error", common.GetComponentInfo())
-		return
-	}
-
-	request, err := builder.Build()
-	if err != nil {
-		err = core.SDKErrorf(err, "", "build-error", common.GetComponentInfo())
-		return
-	}
-
-	var rawResponse map[string]json.RawMessage
-	response, err = backupRecovery.Service.Request(request, &rawResponse)
-	if err != nil {
-		core.EnrichHTTPProblem(err, "PerformKubernetesComponentUpgradeAction", getServiceComponentInfo())
-		err = core.SDKErrorf(err, "", "http-request-err", common.GetComponentInfo())
-		return
-	}
-	if rawResponse != nil {
-		err = core.UnmarshalModel(rawResponse, "", &result, UnmarshalKubernetesComponentUpgradeActionResponse)
-		if err != nil {
-			err = core.SDKErrorf(err, "", "unmarshal-resp-error", common.GetComponentInfo())
-			return
-		}
-		response.Result = result
-	}
-
-	return
-}
 
 // Manual changes
 // GetUsers : Get Users
@@ -11119,8 +11403,11 @@ type CommonIndexedObjectParamsSourceInfo struct {
 // Constants associated with the CommonIndexedObjectParamsSourceInfo.Environment property.
 // Specifies the environment of the object.
 const (
+	CommonIndexedObjectParamsSourceInfo_Environment_Kdb2 = "kDB2"
+	CommonIndexedObjectParamsSourceInfo_Environment_Koracle = "kOracle"
 	CommonIndexedObjectParamsSourceInfo_Environment_Kphysical = "kPhysical"
-	CommonIndexedObjectParamsSourceInfo_Environment_Ksql      = "kSQL"
+	CommonIndexedObjectParamsSourceInfo_Environment_Ksaphana = "kSAPHANA"
+	CommonIndexedObjectParamsSourceInfo_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the CommonIndexedObjectParamsSourceInfo.ProtectionType property.
@@ -11330,6 +11617,109 @@ func UnmarshalOciArtifactReference(m map[string]json.RawMessage, result interfac
 	err = core.UnmarshalPrimitive(m, "tag", &obj.Tag)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "tag-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// CommonOracleAppSourceConfig : Specifies a common parameters used when restoring back to original or new source.
+type CommonOracleAppSourceConfig struct {
+	// Specifies the Oracle database node channels info. If not specified, the default values assigned by the server are
+	// applied to all the databases.
+	DbChannels []OracleDbChannel `json:"dbChannels,omitempty"`
+
+	// Specifies information about list of objects (PDBs) to restore.
+	GranularRestoreInfo *RecoverOracleGranularRestoreInfo `json:"granularRestoreInfo,omitempty"`
+
+	// Specifies the preferred protocol to use if this device supports multiple protocols.
+	NfsProtocol *string `json:"nfsProtocol,omitempty"`
+
+	// Specifies information related to archive log restore.
+	OracleArchiveLogInfo *OracleArchiveLogInfo `json:"oracleArchiveLogInfo,omitempty"`
+
+	// Specifies information related to Oracle Recovery Validation.
+	OracleRecoveryValidationInfo *OracleRecoveryValidationInfo `json:"oracleRecoveryValidationInfo,omitempty"`
+
+	// Specifies if database should be left in recovery mode.
+	RecoveryMode *bool `json:"recoveryMode,omitempty"`
+
+	// Specifies information related to restoring Spfile/Pfile.
+	RestoreSpfileOrPfileInfo *RestoreSpfileOrPfileInfo `json:"restoreSpfileOrPfileInfo,omitempty"`
+
+	// Specifies the time in the past to which the Oracle db needs to be restored. This allows for granular recovery of
+	// Oracle databases. If this is not set, the Oracle db will be restored from the full/incremental snapshot.
+	RestoreTimeUsecs *int64 `json:"restoreTimeUsecs,omitempty"`
+
+	// Specifies key value pairs of shell variables which defines the restore shell environment.
+	ShellEvironmentVars []ShellKeyValuePair `json:"shellEvironmentVars,omitempty"`
+
+	// Specifies whether database recovery performed should use scn value or not.
+	UseScnForRestore *bool `json:"useScnForRestore,omitempty"`
+}
+
+// Constants associated with the CommonOracleAppSourceConfig.NfsProtocol property.
+// Specifies the preferred protocol to use if this device supports multiple protocols.
+const (
+	CommonOracleAppSourceConfig_NfsProtocol_Kcifs1 = "kCifs1"
+	CommonOracleAppSourceConfig_NfsProtocol_Kcifs2 = "kCifs2"
+	CommonOracleAppSourceConfig_NfsProtocol_Kcifs3 = "kCifs3"
+	CommonOracleAppSourceConfig_NfsProtocol_Knfs3 = "kNfs3"
+	CommonOracleAppSourceConfig_NfsProtocol_Knfs41 = "kNfs4_1"
+	CommonOracleAppSourceConfig_NfsProtocol_Knoprotocol = "kNoProtocol"
+)
+
+// UnmarshalCommonOracleAppSourceConfig unmarshals an instance of CommonOracleAppSourceConfig from the specified map of raw messages.
+func UnmarshalCommonOracleAppSourceConfig(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(CommonOracleAppSourceConfig)
+	err = core.UnmarshalModel(m, "dbChannels", &obj.DbChannels, UnmarshalOracleDbChannel)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "dbChannels-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "granularRestoreInfo", &obj.GranularRestoreInfo, UnmarshalRecoverOracleGranularRestoreInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "granularRestoreInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "nfsProtocol", &obj.NfsProtocol)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "nfsProtocol-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleArchiveLogInfo", &obj.OracleArchiveLogInfo, UnmarshalOracleArchiveLogInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleArchiveLogInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleRecoveryValidationInfo", &obj.OracleRecoveryValidationInfo, UnmarshalOracleRecoveryValidationInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleRecoveryValidationInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoveryMode", &obj.RecoveryMode)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoveryMode-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "restoreSpfileOrPfileInfo", &obj.RestoreSpfileOrPfileInfo, UnmarshalRestoreSpfileOrPfileInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "restoreSpfileOrPfileInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "restoreTimeUsecs", &obj.RestoreTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "restoreTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "shellEvironmentVars", &obj.ShellEvironmentVars, UnmarshalShellKeyValuePair)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "shellEvironmentVars-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "useScnForRestore", &obj.UseScnForRestore)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "useScnForRestore-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -11859,8 +12249,11 @@ type CommonRecoverObjectSnapshotParamsObjectInfo struct {
 // Constants associated with the CommonRecoverObjectSnapshotParamsObjectInfo.Environment property.
 // Specifies the environment of the object.
 const (
+	CommonRecoverObjectSnapshotParamsObjectInfo_Environment_Kdb2 = "kDB2"
+	CommonRecoverObjectSnapshotParamsObjectInfo_Environment_Koracle = "kOracle"
 	CommonRecoverObjectSnapshotParamsObjectInfo_Environment_Kphysical = "kPhysical"
-	CommonRecoverObjectSnapshotParamsObjectInfo_Environment_Ksql      = "kSQL"
+	CommonRecoverObjectSnapshotParamsObjectInfo_Environment_Ksaphana = "kSAPHANA"
+	CommonRecoverObjectSnapshotParamsObjectInfo_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the CommonRecoverObjectSnapshotParamsObjectInfo.ProtectionType property.
@@ -11974,6 +12367,52 @@ func UnmarshalCommonRecoverObjectSnapshotParamsObjectInfo(m map[string]json.RawM
 	return
 }
 
+// CommonRecoverOracleAppTargetParams : Specifies the snapshot parameters to recover Oracle databases.
+type CommonRecoverOracleAppTargetParams struct {
+	// Specifies the new destination Source configuration where the databases will be recovered.
+	NewSourceConfig *RecoverOracleAppNewSourceConfig `json:"newSourceConfig,omitempty"`
+
+	// Specifies a common parameters used when restoring back to original or new source.
+	OriginalSourceConfig *CommonOracleAppSourceConfig `json:"originalSourceConfig,omitempty"`
+
+	// Specifies the parameter whether the recovery should be performed to a new source or an original Source Target.
+	RecoverToNewSource *bool `json:"recoverToNewSource" validate:"required"`
+}
+
+// NewCommonRecoverOracleAppTargetParams : Instantiate CommonRecoverOracleAppTargetParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewCommonRecoverOracleAppTargetParams(recoverToNewSource bool) (_model *CommonRecoverOracleAppTargetParams, err error) {
+	_model = &CommonRecoverOracleAppTargetParams{
+		RecoverToNewSource: core.BoolPtr(recoverToNewSource),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalCommonRecoverOracleAppTargetParams unmarshals an instance of CommonRecoverOracleAppTargetParams from the specified map of raw messages.
+func UnmarshalCommonRecoverOracleAppTargetParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(CommonRecoverOracleAppTargetParams)
+	err = core.UnmarshalModel(m, "newSourceConfig", &obj.NewSourceConfig, UnmarshalRecoverOracleAppNewSourceConfig)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "newSourceConfig-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "originalSourceConfig", &obj.OriginalSourceConfig, UnmarshalCommonOracleAppSourceConfig)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "originalSourceConfig-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoverToNewSource", &obj.RecoverToNewSource)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverToNewSource-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // ConnectionConfig : Specifies a connection associated with the source.
 type ConnectionConfig struct {
 	// Specifies the id of the connection.
@@ -12010,6 +12449,260 @@ func UnmarshalConnectionConfig(m map[string]json.RawMessage, result interface{})
 	err = core.UnmarshalPrimitive(m, "dataSourceConnectionId", &obj.DataSourceConnectionID)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "dataSourceConnectionId-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// ConnectorAgentTenantUpgradeInfo : Specifies the upgrade progress and outcome for a tenant.
+type ConnectorAgentTenantUpgradeInfo struct {
+	// Specifies the state of the upgrade run for this tenant. 'NotStarted' indicates the run has not yet begun.
+	// 'InProgress' indicates at least one connection is still upgrading. 'Failed' indicates every connection has reached a
+	// terminal state and at least one has failed. 'Succeeded' indicates every connection has succeeded.
+	State *string `json:"state" validate:"required"`
+
+	// Specifies the version every connector agent for this tenant is being upgraded to. Absent if not specified on the
+	// originating upgrade request.
+	TargetVersion *string `json:"targetVersion,omitempty"`
+
+	// Specifies whether this tenant's upgrade retries indefinitely (true) or is capped at a fixed number of attempts
+	// (false), as set on the originating upgrade request. Absent if not specified on the originating upgrade request.
+	RetryForever *bool `json:"retryForever,omitempty"`
+
+	// Specifies the total number of connections in scope for this tenant's upgrade run. Not affected by the connectionIds
+	// filter. Absent until the run is initialized.
+	TotalConnections *int64 `json:"totalConnections,omitempty"`
+
+	// Specifies the number of connections for this tenant that upgrade successfully to the target version. Not affected by
+	// the connectionIds filter. Absent until the run is initialized.
+	SucceededConnections *int64 `json:"succeededConnections,omitempty"`
+
+	// Specifies the number of connections for this tenant that exhaust their retry budget without upgrading successfully.
+	// Not affected by the connectionIds filter. Absent until the run is initialized.
+	FailedConnections *int64 `json:"failedConnections,omitempty"`
+
+	// Specifies the timestamp in UNIX time (microseconds) when this tenant's upgrade marker is created. Absent if not yet
+	// recorded.
+	CreatedTimestampUsecs *int64 `json:"createdTimestampUsecs,omitempty"`
+
+	// Specifies the timestamp in UNIX time (microseconds) when every connection for this tenant reached a terminal state.
+	// Absent while this tenant's upgrade is still in progress.
+	FinishedTimestampUsecs *int64 `json:"finishedTimestampUsecs,omitempty"`
+
+	// Specifies the upgrade status of every individual connection for this tenant included in this upgrade run, filtered
+	// by the connectionIds query parameter, if specified in the request. Absent if the run has no connections.
+	ConnectionStatuses []ConnectorAgentUpgradeConnectionStatus `json:"connectionStatuses,omitempty"`
+}
+
+// Constants associated with the ConnectorAgentTenantUpgradeInfo.State property.
+// Specifies the state of the upgrade run for this tenant. 'NotStarted' indicates the run has not yet begun.
+// 'InProgress' indicates at least one connection is still upgrading. 'Failed' indicates every connection has reached a
+// terminal state and at least one has failed. 'Succeeded' indicates every connection has succeeded.
+const (
+	ConnectorAgentTenantUpgradeInfo_State_Failed     = "Failed"
+	ConnectorAgentTenantUpgradeInfo_State_Inprogress = "InProgress"
+	ConnectorAgentTenantUpgradeInfo_State_Notstarted = "NotStarted"
+	ConnectorAgentTenantUpgradeInfo_State_Succeeded  = "Succeeded"
+)
+
+// UnmarshalConnectorAgentTenantUpgradeInfo unmarshals an instance of ConnectorAgentTenantUpgradeInfo from the specified map of raw messages.
+func UnmarshalConnectorAgentTenantUpgradeInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(ConnectorAgentTenantUpgradeInfo)
+	err = core.UnmarshalPrimitive(m, "state", &obj.State)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "state-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "targetVersion", &obj.TargetVersion)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "targetVersion-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "retryForever", &obj.RetryForever)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "retryForever-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "totalConnections", &obj.TotalConnections)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "totalConnections-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "succeededConnections", &obj.SucceededConnections)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "succeededConnections-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "failedConnections", &obj.FailedConnections)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "failedConnections-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "createdTimestampUsecs", &obj.CreatedTimestampUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "createdTimestampUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "finishedTimestampUsecs", &obj.FinishedTimestampUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "finishedTimestampUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "connectionStatuses", &obj.ConnectionStatuses, UnmarshalConnectorAgentUpgradeConnectionStatus)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "connectionStatuses-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// ConnectorAgentTenantUpgradeStatus : Specifies the upgrade status of a connector agent upgrade run for a single tenant.
+type ConnectorAgentTenantUpgradeStatus struct {
+	// Specifies the ID of the tenant.
+	TenantID *string `json:"tenantId" validate:"required"`
+
+	// Specifies the upgrade progress and outcome for a tenant.
+	Info *ConnectorAgentTenantUpgradeInfo `json:"info" validate:"required"`
+}
+
+// UnmarshalConnectorAgentTenantUpgradeStatus unmarshals an instance of ConnectorAgentTenantUpgradeStatus from the specified map of raw messages.
+func UnmarshalConnectorAgentTenantUpgradeStatus(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(ConnectorAgentTenantUpgradeStatus)
+	err = core.UnmarshalPrimitive(m, "tenantId", &obj.TenantID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "tenantId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "info", &obj.Info, UnmarshalConnectorAgentTenantUpgradeInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "info-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// ConnectorAgentUpgradeConnectionStatus : Specifies the upgrade status of a single connection within a connector agent upgrade run.
+type ConnectorAgentUpgradeConnectionStatus struct {
+	// Specifies the ID of the connection.
+	ConnectionID *int64 `json:"connectionId" validate:"required"`
+
+	// Specifies the last fetched upgrade status of the connector agent on this connection. 'NotStarted' indicates the
+	// upgrade has not yet begun. 'InProgress' indicates the upgrade is underway. 'Succeeded' indicates the connection
+	// upgraded successfully. 'Failed' indicates the upgrade attempt failed.
+	Status *string `json:"status" validate:"required"`
+
+	// Specifies the number of upgrade attempts made so far for this connection in the current upgrade run. Absent if no
+	// attempt has been made.
+	AttemptCount *int64 `json:"attemptCount,omitempty"`
+
+	// Specifies the timestamp in UNIX time (milliseconds) of the most recent upgrade attempt for this connection. Absent
+	// if no attempt has been made.
+	LastAttemptTimestampMsecs *int64 `json:"lastAttemptTimestampMsecs,omitempty"`
+
+	// Specifies the timestamp in UNIX time (milliseconds) when this connection's upgrade status is last fetched from the
+	// connector agent. Absent if the status has not yet been fetched.
+	LastStatusFetchedTimestampMsecs *int64 `json:"lastStatusFetchedTimestampMsecs,omitempty"`
+
+	// Specifies the error message when the status is 'Failed'. Absent otherwise.
+	ErrorMessage *string `json:"errorMessage,omitempty"`
+}
+
+// Constants associated with the ConnectorAgentUpgradeConnectionStatus.Status property.
+// Specifies the last fetched upgrade status of the connector agent on this connection. 'NotStarted' indicates the
+// upgrade has not yet begun. 'InProgress' indicates the upgrade is underway. 'Succeeded' indicates the connection
+// upgraded successfully. 'Failed' indicates the upgrade attempt failed.
+const (
+	ConnectorAgentUpgradeConnectionStatus_Status_Failed     = "Failed"
+	ConnectorAgentUpgradeConnectionStatus_Status_Inprogress = "InProgress"
+	ConnectorAgentUpgradeConnectionStatus_Status_Notstarted = "NotStarted"
+	ConnectorAgentUpgradeConnectionStatus_Status_Succeeded  = "Succeeded"
+)
+
+// UnmarshalConnectorAgentUpgradeConnectionStatus unmarshals an instance of ConnectorAgentUpgradeConnectionStatus from the specified map of raw messages.
+func UnmarshalConnectorAgentUpgradeConnectionStatus(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(ConnectorAgentUpgradeConnectionStatus)
+	err = core.UnmarshalPrimitive(m, "connectionId", &obj.ConnectionID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "connectionId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "status", &obj.Status)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "status-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "attemptCount", &obj.AttemptCount)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "attemptCount-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "lastAttemptTimestampMsecs", &obj.LastAttemptTimestampMsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "lastAttemptTimestampMsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "lastStatusFetchedTimestampMsecs", &obj.LastStatusFetchedTimestampMsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "lastStatusFetchedTimestampMsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "errorMessage", &obj.ErrorMessage)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "errorMessage-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// ConnectorAgentsUpgradeStatus : Specifies the status of a connector agent upgrade run, with a single overall status and a breakdown per tenant
+// included in the run.
+type ConnectorAgentsUpgradeStatus struct {
+	// Specifies the ID of this upgrade run.
+	UpgradeID *strfmt.UUID `json:"upgradeId" validate:"required"`
+
+	// Specifies the overall state of this upgrade run, derived from the states of every tenant in the run. 'NotStarted'
+	// indicates the run has not yet begun. 'InProgress' indicates at least one tenant is still upgrading. 'Failed'
+	// indicates no tenant is in progress and at least one has failed. 'Succeeded' indicates every tenant has succeeded.
+	// Unlike tenantStatuses, this field is not affected by the tenantIds or connectionIds filters.
+	Status *string `json:"status" validate:"required"`
+
+	// Specifies the upgrade status for every tenant included in this upgrade run, filtered by the tenantIds query
+	// parameter, if specified in the request.
+	TenantStatuses []ConnectorAgentTenantUpgradeStatus `json:"tenantStatuses" validate:"required"`
+}
+
+// Constants associated with the ConnectorAgentsUpgradeStatus.Status property.
+// Specifies the overall state of this upgrade run, derived from the states of every tenant in the run. 'NotStarted'
+// indicates the run has not yet begun. 'InProgress' indicates at least one tenant is still upgrading. 'Failed'
+// indicates no tenant is in progress and at least one has failed. 'Succeeded' indicates every tenant has succeeded.
+// Unlike tenantStatuses, this field is not affected by the tenantIds or connectionIds filters.
+const (
+	ConnectorAgentsUpgradeStatus_Status_Failed     = "Failed"
+	ConnectorAgentsUpgradeStatus_Status_Inprogress = "InProgress"
+	ConnectorAgentsUpgradeStatus_Status_Notstarted = "NotStarted"
+	ConnectorAgentsUpgradeStatus_Status_Succeeded  = "Succeeded"
+)
+
+// UnmarshalConnectorAgentsUpgradeStatus unmarshals an instance of ConnectorAgentsUpgradeStatus from the specified map of raw messages.
+func UnmarshalConnectorAgentsUpgradeStatus(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(ConnectorAgentsUpgradeStatus)
+	err = core.UnmarshalPrimitive(m, "upgradeId", &obj.UpgradeID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "upgradeId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "status", &obj.Status)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "status-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "tenantStatuses", &obj.TenantStatuses, UnmarshalConnectorAgentTenantUpgradeStatus)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "tenantStatuses-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -12614,8 +13307,11 @@ type CouchbaseIndexedObjectSourceInfo struct {
 // Constants associated with the CouchbaseIndexedObjectSourceInfo.Environment property.
 // Specifies the environment of the object.
 const (
+	CouchbaseIndexedObjectSourceInfo_Environment_Kdb2 = "kDB2"
+	CouchbaseIndexedObjectSourceInfo_Environment_Koracle = "kOracle"
 	CouchbaseIndexedObjectSourceInfo_Environment_Kphysical = "kPhysical"
-	CouchbaseIndexedObjectSourceInfo_Environment_Ksql      = "kSQL"
+	CouchbaseIndexedObjectSourceInfo_Environment_Ksaphana = "kSAPHANA"
+	CouchbaseIndexedObjectSourceInfo_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the CouchbaseIndexedObjectSourceInfo.ProtectionType property.
@@ -12994,6 +13690,15 @@ type CreateProtectionGroupOptions struct {
 	// Specifies the advanced configuration for a protection job.
 	AdvancedConfigs []KeyValuePair `json:"advancedConfigs,omitempty"`
 
+	// Specifies parameters related to the DB2 Protection job.
+	Db2Params *DB2ProtectionGroupParams `json:"db2Params,omitempty"`
+
+	// Specifies the parameters to create Oracle Protection Group.
+	OracleParams *OracleProtectionGroupParams `json:"oracleParams,omitempty"`
+
+	// Specifies parameters related to the SAP HANA Protection job.
+	SapHanaParams *SapHanaProtectionGroupParams `json:"sapHanaParams,omitempty"`
+
 	PhysicalParams *PhysicalProtectionGroupParams `json:"physicalParams,omitempty"`
 
 	// Specifies the parameters specific to MSSQL Protection Group.
@@ -13002,16 +13707,19 @@ type CreateProtectionGroupOptions struct {
 	// Specifies the parameters which are related to Kubernetes Protection Groups.
 	KubernetesParams *KubernetesProtectionGroupParams `json:"kubernetesParams,omitempty"`
 
-	// Allows users to set headers on API requests.
+	// Allows users to set headers on API requests
 	Headers map[string]string
 }
 
 // Constants associated with the CreateProtectionGroupOptions.Environment property.
 // Specifies the environment type of the Protection Group.
 const (
+	CreateProtectionGroupOptions_Environment_Kdb2 = "kDB2"
 	CreateProtectionGroupOptions_Environment_Kkubernetes = "kKubernetes"
-	CreateProtectionGroupOptions_Environment_Kphysical   = "kPhysical"
-	CreateProtectionGroupOptions_Environment_Ksql        = "kSQL"
+	CreateProtectionGroupOptions_Environment_Koracle = "kOracle"
+	CreateProtectionGroupOptions_Environment_Kphysical = "kPhysical"
+	CreateProtectionGroupOptions_Environment_Ksaphana = "kSAPHANA"
+	CreateProtectionGroupOptions_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the CreateProtectionGroupOptions.Priority property.
@@ -13143,6 +13851,24 @@ func (_options *CreateProtectionGroupOptions) SetAdvancedConfigs(advancedConfigs
 	return _options
 }
 
+// SetDb2Params : Allow user to set Db2Params
+func (_options *CreateProtectionGroupOptions) SetDb2Params(db2Params *DB2ProtectionGroupParams) *CreateProtectionGroupOptions {
+	_options.Db2Params = db2Params
+	return _options
+}
+
+// SetOracleParams : Allow user to set OracleParams
+func (_options *CreateProtectionGroupOptions) SetOracleParams(oracleParams *OracleProtectionGroupParams) *CreateProtectionGroupOptions {
+	_options.OracleParams = oracleParams
+	return _options
+}
+
+// SetSapHanaParams : Allow user to set SapHanaParams
+func (_options *CreateProtectionGroupOptions) SetSapHanaParams(sapHanaParams *SapHanaProtectionGroupParams) *CreateProtectionGroupOptions {
+	_options.SapHanaParams = sapHanaParams
+	return _options
+}
+
 // SetPhysicalParams : Allow user to set PhysicalParams
 func (_options *CreateProtectionGroupOptions) SetPhysicalParams(physicalParams *PhysicalProtectionGroupParams) *CreateProtectionGroupOptions {
 	_options.PhysicalParams = physicalParams
@@ -13172,8 +13898,7 @@ type CreateProtectionGroupRunOptions struct {
 	// Specifies a unique id of the Protection Group.
 	ID *string `json:"id" validate:"required,ne="`
 
-	// Specifies the key to be used to encrypt the source credential. If includeSourceCredentials is set to true this key
-	// must be specified.
+	// Specifies the unique id of the tenant.
 	XIBMTenantID *string `json:"X-IBM-Tenant-Id" validate:"required"`
 
 	// Type of protection run. 'kRegular' indicates an incremental (CBT) backup. Incremental backups utilizing CBT (if
@@ -13453,6 +14178,15 @@ type CreateRecoveryOptions struct {
 	// Specifies the type of environment of snapshots for which the Recovery has to be performed.
 	SnapshotEnvironment *string `json:"snapshotEnvironment" validate:"required"`
 
+	// Specifies the recovery options specific to DB2 environment.
+	Db2Params *DB2Params `json:"db2Params,omitempty"`
+
+	// Specifies the recovery options specific to oracle environment.
+	OracleParams *RecoverOracleParams `json:"oracleParams,omitempty"`
+
+	// Specifies the recovery options specific to SAP HANA environment.
+	SapHanaParams *SapHanaParams `json:"sapHanaParams,omitempty"`
+
 	// Specifies the recovery options specific to Physical environment.
 	PhysicalParams *RecoverPhysicalParams `json:"physicalParams,omitempty"`
 
@@ -13466,16 +14200,19 @@ type CreateRecoveryOptions struct {
 	// requests.
 	RequestInitiatorType *string `json:"requestInitiatorType,omitempty"`
 
-	// Allows users to set headers on API requests.
+	// Allows users to set headers on API requests
 	Headers map[string]string
 }
 
 // Constants associated with the CreateRecoveryOptions.SnapshotEnvironment property.
 // Specifies the type of environment of snapshots for which the Recovery has to be performed.
 const (
+	CreateRecoveryOptions_SnapshotEnvironment_Kdb2 = "kDB2"
 	CreateRecoveryOptions_SnapshotEnvironment_Kkubernetes = "kKubernetes"
-	CreateRecoveryOptions_SnapshotEnvironment_Kphysical   = "kPhysical"
-	CreateRecoveryOptions_SnapshotEnvironment_Ksql        = "kSQL"
+	CreateRecoveryOptions_SnapshotEnvironment_Koracle = "kOracle"
+	CreateRecoveryOptions_SnapshotEnvironment_Kphysical = "kPhysical"
+	CreateRecoveryOptions_SnapshotEnvironment_Ksaphana = "kSAPHANA"
+	CreateRecoveryOptions_SnapshotEnvironment_Ksql = "kSQL"
 )
 
 // Constants associated with the CreateRecoveryOptions.RequestInitiatorType property.
@@ -13510,6 +14247,24 @@ func (_options *CreateRecoveryOptions) SetName(name string) *CreateRecoveryOptio
 // SetSnapshotEnvironment : Allow user to set SnapshotEnvironment
 func (_options *CreateRecoveryOptions) SetSnapshotEnvironment(snapshotEnvironment string) *CreateRecoveryOptions {
 	_options.SnapshotEnvironment = core.StringPtr(snapshotEnvironment)
+	return _options
+}
+
+// SetDb2Params : Allow user to set Db2Params
+func (_options *CreateRecoveryOptions) SetDb2Params(db2Params *DB2Params) *CreateRecoveryOptions {
+	_options.Db2Params = db2Params
+	return _options
+}
+
+// SetOracleParams : Allow user to set OracleParams
+func (_options *CreateRecoveryOptions) SetOracleParams(oracleParams *RecoverOracleParams) *CreateRecoveryOptions {
+	_options.OracleParams = oracleParams
+	return _options
+}
+
+// SetSapHanaParams : Allow user to set SapHanaParams
+func (_options *CreateRecoveryOptions) SetSapHanaParams(sapHanaParams *SapHanaParams) *CreateRecoveryOptions {
+	_options.SapHanaParams = sapHanaParams
 	return _options
 }
 
@@ -13655,6 +14410,19 @@ type Credentials struct {
 	Password *string `json:"password" validate:"required"`
 }
 
+// NewCredentials : Instantiate Credentials (Generic Model Constructor)
+func (*BackupRecoveryV1) NewCredentials(username string, password string) (_model *Credentials, err error) {
+	_model = &Credentials{
+		Username: core.StringPtr(username),
+		Password: core.StringPtr(password),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
 // UnmarshalCredentials unmarshals an instance of Credentials from the specified map of raw messages.
 func UnmarshalCredentials(m map[string]json.RawMessage, result interface{}) (err error) {
 	obj := new(Credentials)
@@ -13706,6 +14474,202 @@ func UnmarshalCustomTagParams(m map[string]json.RawMessage, result interface{}) 
 	err = core.UnmarshalPrimitive(m, "value", &obj.Value)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "value-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// DB2Params : Specifies the recovery options specific to DB2 environment.
+type DB2Params struct {
+	// Specifies the parameters to recover DB2 objects.
+	RecoverDB2Params *RecoverDB2Params `json:"recoverDB2Params" validate:"required"`
+
+	// Specifies the type of recover action to be performed.
+	RecoveryAction *string `json:"recoveryAction" validate:"required"`
+}
+
+// Constants associated with the DB2Params.RecoveryAction property.
+// Specifies the type of recover action to be performed.
+const (
+	DB2Params_RecoveryAction_Recoverobjects = "RecoverObjects"
+)
+
+// NewDB2Params : Instantiate DB2Params (Generic Model Constructor)
+func (*BackupRecoveryV1) NewDB2Params(recoverDB2Params *RecoverDB2Params, recoveryAction string) (_model *DB2Params, err error) {
+	_model = &DB2Params{
+		RecoverDB2Params: recoverDB2Params,
+		RecoveryAction: core.StringPtr(recoveryAction),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalDB2Params unmarshals an instance of DB2Params from the specified map of raw messages.
+func UnmarshalDB2Params(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(DB2Params)
+	err = core.UnmarshalModel(m, "recoverDB2Params", &obj.RecoverDB2Params, UnmarshalRecoverDB2Params)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverDB2Params-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoveryAction", &obj.RecoveryAction)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoveryAction-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// DB2ProtectionGroupParams : Specifies parameters related to the DB2 Protection job.
+type DB2ProtectionGroupParams struct {
+	// Specifies the map of custom arguments to be supplied to the various backup scripts.
+	BackupJobArguments []KeyValuePair `json:"backupJobArguments,omitempty"`
+
+	// Specifies the maximum number of concurrent IO Streams that will be created to exchange data with the cluster. If not
+	// specified, the default value is taken as 1.
+	Concurrency *int64 `json:"concurrency,omitempty"`
+
+	// Specifies the objects to be excluded in the Protection Group.
+	ExcludeObjectIds []int64 `json:"excludeObjectIds,omitempty"`
+
+	// Specifies the maximum number of view mounts per host. If not specified, the default value is taken as 1.
+	Mounts *int64 `json:"mounts,omitempty"`
+
+	// Specifies a list of fully qualified names of the objects to be protected.
+	Objects []UdaProtectionGroupObjectParams `json:"objects" validate:"required"`
+
+	// Specifies the source Id of the objects to be protected.
+	SourceID *int64 `json:"sourceId" validate:"required"`
+}
+
+// NewDB2ProtectionGroupParams : Instantiate DB2ProtectionGroupParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewDB2ProtectionGroupParams(objects []UdaProtectionGroupObjectParams, sourceID int64) (_model *DB2ProtectionGroupParams, err error) {
+	_model = &DB2ProtectionGroupParams{
+		Objects:  objects,
+		SourceID: core.Int64Ptr(sourceID),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalDB2ProtectionGroupParams unmarshals an instance of DB2ProtectionGroupParams from the specified map of raw messages.
+func UnmarshalDB2ProtectionGroupParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(DB2ProtectionGroupParams)
+	err = core.UnmarshalModel(m, "backupJobArguments", &obj.BackupJobArguments, UnmarshalKeyValuePair)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "backupJobArguments-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "concurrency", &obj.Concurrency)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "concurrency-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "excludeObjectIds", &obj.ExcludeObjectIds)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "excludeObjectIds-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "mounts", &obj.Mounts)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "mounts-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "objects", &obj.Objects, UnmarshalUdaProtectionGroupObjectParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "objects-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "sourceId", &obj.SourceID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceId-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// DB2SourceRegistrationParams : Specifies parameters to register a DB2 source.
+type DB2SourceRegistrationParams struct {
+	// Specifies user friendly unique name provided for registering DB2 source.
+	SourceName *string `json:"sourceName" validate:"required"`
+
+	// Specifies the IPs/hostnames for the nodes forming the DB2 source cluster.
+	Hosts []string `json:"hosts" validate:"required"`
+
+	// Specifies the username to access target DB2 entity.
+	Username *string `json:"username" validate:"required"`
+
+	// Specifies file location of DB2 Profile path of the instance.
+	ProfilePath *string `json:"profilePath" validate:"required"`
+
+	// Specifies the absolute path of scripts used to interact with the DB2 source.
+	ScriptDir *string `json:"scriptDir" validate:"required"`
+
+	// Specifies the type of DB2 host.
+	HostOsType *string `json:"hostOsType,omitempty"`
+
+	// Specifies the map of custom arguments to be supplied to the source registration scripts.
+	SourceRegistrationArguments []KeyValuePair `json:"sourceRegistrationArguments,omitempty"`
+}
+
+// Constants associated with the DB2SourceRegistrationParams.HostOsType property.
+// Specifies the type of DB2 host.
+const (
+	DB2SourceRegistrationParams_HostOsType_Kaix     = "kAix"
+	DB2SourceRegistrationParams_HostOsType_Khpux    = "kHPUX"
+	DB2SourceRegistrationParams_HostOsType_Klinux   = "kLinux"
+	DB2SourceRegistrationParams_HostOsType_Kother   = "kOther"
+	DB2SourceRegistrationParams_HostOsType_Ksaphana = "kSapHana"
+	DB2SourceRegistrationParams_HostOsType_Ksolaris = "kSolaris"
+	DB2SourceRegistrationParams_HostOsType_Kvos     = "kVOS"
+	DB2SourceRegistrationParams_HostOsType_Kwindows = "kWindows"
+)
+
+// UnmarshalDB2SourceRegistrationParams unmarshals an instance of DB2SourceRegistrationParams from the specified map of raw messages.
+func UnmarshalDB2SourceRegistrationParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(DB2SourceRegistrationParams)
+	err = core.UnmarshalPrimitive(m, "sourceName", &obj.SourceName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceName-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "hosts", &obj.Hosts)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "hosts-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "username", &obj.Username)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "username-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "profilePath", &obj.ProfilePath)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "profilePath-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "scriptDir", &obj.ScriptDir)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "scriptDir-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "hostOsType", &obj.HostOsType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "hostOsType-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "sourceRegistrationArguments", &obj.SourceRegistrationArguments, UnmarshalKeyValuePair)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceRegistrationArguments-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -14439,6 +15403,122 @@ func UnmarshalDataSourceConnectorUpgradeStatus(m map[string]json.RawMessage, res
 	return
 }
 
+// DatabaseEntityInfo : Object details about Oracle database entity info.
+type DatabaseEntityInfo struct {
+	// Specifies the information about container database.
+	ContainerDatabaseInfo *DatabaseEntityInfoContainerDatabaseInfo `json:"containerDatabaseInfo,omitempty"`
+
+	// Specifies the dataguard information about container database.
+	DataGuardInfo *DatabaseEntityInfoDataGuardInfo `json:"dataGuardInfo,omitempty"`
+
+	// Specifies database type of oracle database.
+	DbType *string `json:"dbType,omitempty"`
+
+	// Specifies the number of TDE encrypted tablespaces found in the database.
+	TdeEncryptedTsCount *int64 `json:"tdeEncryptedTsCount,omitempty"`
+
+	// Specifies version of oracle database.
+	Version *string `json:"version,omitempty"`
+}
+
+// Constants associated with the DatabaseEntityInfo.DbType property.
+// Specifies database type of oracle database.
+const (
+	DatabaseEntityInfo_DbType_Kracdatabase = "kRACDatabase"
+	DatabaseEntityInfo_DbType_Ksingleinstance = "kSingleInstance"
+)
+
+// UnmarshalDatabaseEntityInfo unmarshals an instance of DatabaseEntityInfo from the specified map of raw messages.
+func UnmarshalDatabaseEntityInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(DatabaseEntityInfo)
+	err = core.UnmarshalModel(m, "containerDatabaseInfo", &obj.ContainerDatabaseInfo, UnmarshalDatabaseEntityInfoContainerDatabaseInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "containerDatabaseInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "dataGuardInfo", &obj.DataGuardInfo, UnmarshalDatabaseEntityInfoDataGuardInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "dataGuardInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "dbType", &obj.DbType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "dbType-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "tdeEncryptedTsCount", &obj.TdeEncryptedTsCount)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "tdeEncryptedTsCount-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "version", &obj.Version)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "version-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// DatabaseEntityInfoContainerDatabaseInfo : Specifies the information about container database.
+type DatabaseEntityInfoContainerDatabaseInfo struct {
+	// Specifies the list of Pluggable databases within a container database.
+	PluggableDatabaseList []PluggableDatabaseInfo `json:"pluggableDatabaseList,omitempty"`
+}
+
+// UnmarshalDatabaseEntityInfoContainerDatabaseInfo unmarshals an instance of DatabaseEntityInfoContainerDatabaseInfo from the specified map of raw messages.
+func UnmarshalDatabaseEntityInfoContainerDatabaseInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(DatabaseEntityInfoContainerDatabaseInfo)
+	err = core.UnmarshalModel(m, "pluggableDatabaseList", &obj.PluggableDatabaseList, UnmarshalPluggableDatabaseInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "pluggableDatabaseList-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// DatabaseEntityInfoDataGuardInfo : Specifies the dataguard information about container database.
+type DatabaseEntityInfoDataGuardInfo struct {
+	// Specifies the role of the Oracle DataGuard database.
+	Role *string `json:"role,omitempty"`
+
+	// Specifies the type of the standby oracle database.
+	StandbyType *string `json:"standbyType,omitempty"`
+}
+
+// Constants associated with the DatabaseEntityInfoDataGuardInfo.Role property.
+// Specifies the role of the Oracle DataGuard database.
+const (
+	DatabaseEntityInfoDataGuardInfo_Role_Kprimary = "kPrimary"
+	DatabaseEntityInfoDataGuardInfo_Role_Kstandby = "kStandby"
+)
+
+// Constants associated with the DatabaseEntityInfoDataGuardInfo.StandbyType property.
+// Specifies the type of the standby oracle database.
+const (
+	DatabaseEntityInfoDataGuardInfo_StandbyType_Klogical = "kLogical"
+	DatabaseEntityInfoDataGuardInfo_StandbyType_Kphysical = "kPhysical"
+	DatabaseEntityInfoDataGuardInfo_StandbyType_Ksnapshot = "kSnapshot"
+)
+
+// UnmarshalDatabaseEntityInfoDataGuardInfo unmarshals an instance of DatabaseEntityInfoDataGuardInfo from the specified map of raw messages.
+func UnmarshalDatabaseEntityInfoDataGuardInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(DatabaseEntityInfoDataGuardInfo)
+	err = core.UnmarshalPrimitive(m, "role", &obj.Role)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "role-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "standbyType", &obj.StandbyType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "standbyType-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // DatabaseFileInformation : Specifies information about a database file.
 type DatabaseFileInformation struct {
 	// Specifies the format type of the file that SQL database stores the data. Specifies the format type of the file that
@@ -14758,11 +15838,14 @@ type DeleteProtectionSourceRegistrationOptions struct {
 	// Specifies the ID of the Protection Source Registration.
 	ID *int64 `json:"id" validate:"required"`
 
-	// Specifies the key to be used to encrypt the source credential. If includeSourceCredentials is set to true this key
-	// must be specified.
+	// Specifies the unique id of the tenant.
 	XIBMTenantID *string `json:"X-IBM-Tenant-Id" validate:"required"`
 
-	// Allows users to set headers on API requests
+	// Specifies whether to also delete the connector agent associated with the source when the source is unregistered. Has
+	// no effect if the source's connection is not a connector agent.
+	DeleteConnectorAgent *bool `json:"deleteConnectorAgent,omitempty"`
+
+	// Allows users to set headers on API requests.
 	Headers map[string]string
 }
 
@@ -14786,11 +15869,52 @@ func (_options *DeleteProtectionSourceRegistrationOptions) SetXIBMTenantID(xIBMT
 	return _options
 }
 
+// SetDeleteConnectorAgent : Allow user to set DeleteConnectorAgent
+func (_options *DeleteProtectionSourceRegistrationOptions) SetDeleteConnectorAgent(deleteConnectorAgent bool) *DeleteProtectionSourceRegistrationOptions {
+	_options.DeleteConnectorAgent = core.BoolPtr(deleteConnectorAgent)
+	return _options
+}
+
 // SetHeaders : Allow user to set Headers
 func (options *DeleteProtectionSourceRegistrationOptions) SetHeaders(param map[string]string) *DeleteProtectionSourceRegistrationOptions {
 	options.Headers = param
 	return options
 }
+
+
+// DgRoleBasedBackup : Control the Oracle Data Guard role based backup.
+type DgRoleBasedBackup struct {
+	// Specifies if the archive log backup is allowed on all the roles.
+	AllowBackupArchivelogOnAnyRole *bool `json:"allowBackupArchivelogOnAnyRole,omitempty"`
+
+	// Specifies the Data Guard role for which backup is allowed.
+	BackupOnDgRole *string `json:"backupOnDgRole,omitempty"`
+}
+
+// Constants associated with the DgRoleBasedBackup.BackupOnDgRole property.
+// Specifies the Data Guard role for which backup is allowed.
+const (
+	DgRoleBasedBackup_BackupOnDgRole_Kprimary = "kPrimary"
+	DgRoleBasedBackup_BackupOnDgRole_Kstandby = "kStandby"
+)
+
+// UnmarshalDgRoleBasedBackup unmarshals an instance of DgRoleBasedBackup from the specified map of raw messages.
+func UnmarshalDgRoleBasedBackup(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(DgRoleBasedBackup)
+	err = core.UnmarshalPrimitive(m, "allowBackupArchivelogOnAnyRole", &obj.AllowBackupArchivelogOnAnyRole)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "allowBackupArchivelogOnAnyRole-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "backupOnDgRole", &obj.BackupOnDgRole)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "backupOnDgRole-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 
 // DocumentLibraryItem : Specifies a Document Library indexed item.
 type DocumentLibraryItem struct {
@@ -14988,6 +16112,12 @@ type DownloadAgentOptions struct {
 	// Linux agent parameters.
 	LinuxParams *LinuxAgentParams `json:"linuxParams,omitempty"`
 
+	// SapHana agent parameters.
+	SapHanaParams *SapHanaAgentParams `json:"sapHanaParams,omitempty"`
+
+	// SapOracle agent parameters.
+	SapOracleParams *SapOracleAgentParams `json:"sapOracleParams,omitempty"`
+
 	// Allows users to set headers on API requests
 	Headers map[string]string
 }
@@ -14995,7 +16125,10 @@ type DownloadAgentOptions struct {
 // Constants associated with the DownloadAgentOptions.Platform property.
 // Specifies the platform for which agent needs to be downloaded.
 const (
-	DownloadAgentOptions_Platform_Klinux   = "kLinux"
+	DownloadAgentOptions_Platform_Kdb2 = "kDB2"
+	DownloadAgentOptions_Platform_Klinux = "kLinux"
+	DownloadAgentOptions_Platform_Ksaphana = "kSapHana"
+	DownloadAgentOptions_Platform_Ksaporacle = "kSapOracle"
 	DownloadAgentOptions_Platform_Kwindows = "kWindows"
 )
 
@@ -15025,6 +16158,18 @@ func (_options *DownloadAgentOptions) SetLinuxParams(linuxParams *LinuxAgentPara
 	return _options
 }
 
+// SetSapHanaParams : Allow user to set SapHanaParams
+func (_options *DownloadAgentOptions) SetSapHanaParams(sapHanaParams *SapHanaAgentParams) *DownloadAgentOptions {
+	_options.SapHanaParams = sapHanaParams
+	return _options
+}
+
+// SetSapOracleParams : Allow user to set SapOracleParams
+func (_options *DownloadAgentOptions) SetSapOracleParams(sapOracleParams *SapOracleAgentParams) *DownloadAgentOptions {
+	_options.SapOracleParams = sapOracleParams
+	return _options
+}
+
 // SetHeaders : Allow user to set Headers
 func (options *DownloadAgentOptions) SetHeaders(param map[string]string) *DownloadAgentOptions {
 	options.Headers = param
@@ -15036,8 +16181,7 @@ type DownloadFilesFromRecoveryOptions struct {
 	// Specifies the id of a Recovery.
 	ID *string `json:"id" validate:"required,ne="`
 
-	// Specifies the key to be used to encrypt the source credential. If includeSourceCredentials is set to true this key
-	// must be specified.
+	// Specifies the unique id of the tenant.
 	XIBMTenantID *string `json:"X-IBM-Tenant-Id" validate:"required"`
 
 	// Specifies the start offset of file chunk to be downloaded.
@@ -16358,6 +17502,9 @@ type FileSourceInfo struct {
 	// Specifies the parameters for Msssql object.
 	MssqlParams *FileSourceInfoMssqlParams `json:"mssqlParams,omitempty"`
 
+	// Object details for Oracle.
+	OracleParams *OracleObjectEntityParams `json:"oracleParams,omitempty"`
+
 	// Specifies the parameters for Physical object.
 	PhysicalParams *FileSourceInfoPhysicalParams `json:"physicalParams,omitempty"`
 }
@@ -16365,8 +17512,11 @@ type FileSourceInfo struct {
 // Constants associated with the FileSourceInfo.Environment property.
 // Specifies the environment of the object.
 const (
+	FileSourceInfo_Environment_Kdb2 = "kDB2"
+	FileSourceInfo_Environment_Koracle = "kOracle"
 	FileSourceInfo_Environment_Kphysical = "kPhysical"
-	FileSourceInfo_Environment_Ksql      = "kSQL"
+	FileSourceInfo_Environment_Ksaphana = "kSAPHANA"
+	FileSourceInfo_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the FileSourceInfo.ProtectionType property.
@@ -16489,6 +17639,11 @@ func UnmarshalFileSourceInfo(m map[string]json.RawMessage, result interface{}) (
 	err = core.UnmarshalModel(m, "mssqlParams", &obj.MssqlParams, UnmarshalFileSourceInfoMssqlParams)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "mssqlParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleParams", &obj.OracleParams, UnmarshalOracleObjectEntityParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleParams-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalModel(m, "physicalParams", &obj.PhysicalParams, UnmarshalFileSourceInfoPhysicalParams)
@@ -17099,6 +18254,54 @@ func (options *GetBatchVaultsFailoverStatusOptions) SetHeaders(param map[string]
 	return options
 }
 
+// GetConnectorAgentsUpgradeStatusOptions : The GetConnectorAgentsUpgradeStatus options.
+type GetConnectorAgentsUpgradeStatusOptions struct {
+	// Specifies the ID of the upgrade run, as returned by POST /connector-agents/upgrade.
+	UpgradeID *strfmt.UUID `json:"upgradeId" validate:"required"`
+
+	// Filters the returned tenantStatuses to only these tenants. Tenants not part of this upgrade run are silently
+	// ignored. If omitted, every tenant in the run is returned.
+	TenantIds []string `json:"tenantIds,omitempty"`
+
+	// Filters the connectionStatuses within each returned tenant to only these connections. Connections not part of this
+	// upgrade run are silently ignored. If omitted, every connection under each returned tenant is returned.
+	ConnectionIds []int64 `json:"connectionIds,omitempty"`
+
+	// Allows users to set headers on API requests.
+	Headers map[string]string
+}
+
+// NewGetConnectorAgentsUpgradeStatusOptions : Instantiate GetConnectorAgentsUpgradeStatusOptions
+func (*BackupRecoveryV1) NewGetConnectorAgentsUpgradeStatusOptions(upgradeID *strfmt.UUID) *GetConnectorAgentsUpgradeStatusOptions {
+	return &GetConnectorAgentsUpgradeStatusOptions{
+		UpgradeID: upgradeID,
+	}
+}
+
+// SetUpgradeID : Allow user to set UpgradeID
+func (_options *GetConnectorAgentsUpgradeStatusOptions) SetUpgradeID(upgradeID *strfmt.UUID) *GetConnectorAgentsUpgradeStatusOptions {
+	_options.UpgradeID = upgradeID
+	return _options
+}
+
+// SetTenantIds : Allow user to set TenantIds
+func (_options *GetConnectorAgentsUpgradeStatusOptions) SetTenantIds(tenantIds []string) *GetConnectorAgentsUpgradeStatusOptions {
+	_options.TenantIds = tenantIds
+	return _options
+}
+
+// SetConnectionIds : Allow user to set ConnectionIds
+func (_options *GetConnectorAgentsUpgradeStatusOptions) SetConnectionIds(connectionIds []int64) *GetConnectorAgentsUpgradeStatusOptions {
+	_options.ConnectionIds = connectionIds
+	return _options
+}
+
+// SetHeaders : Allow user to set Headers
+func (options *GetConnectorAgentsUpgradeStatusOptions) SetHeaders(param map[string]string) *GetConnectorAgentsUpgradeStatusOptions {
+	options.Headers = param
+	return options
+}
+
 // GetConnectorMetadataOptions : The GetConnectorMetadata options.
 type GetConnectorMetadataOptions struct {
 	// Specifies the key to be used to encrypt the source credential. If includeSourceCredentials is set to true this key
@@ -17383,6 +18586,7 @@ const (
 	GetObjectSnapshotsOptions_ObjectActionKeys_Kazuresql              = "kAzureSQL"
 	GetObjectSnapshotsOptions_ObjectActionKeys_Kcassandra             = "kCassandra"
 	GetObjectSnapshotsOptions_ObjectActionKeys_Kcouchbase             = "kCouchbase"
+	GetObjectSnapshotsOptions_ObjectActionKeys_Kdb2 = "kDB2"
 	GetObjectSnapshotsOptions_ObjectActionKeys_Kelastifile            = "kElastifile"
 	GetObjectSnapshotsOptions_ObjectActionKeys_Kexchange              = "kExchange"
 	GetObjectSnapshotsOptions_ObjectActionKeys_Kflashblade            = "kFlashBlade"
@@ -18073,9 +19277,12 @@ const (
 
 // Constants associated with the GetProtectionGroupsOptions.Environments property.
 const (
+	GetProtectionGroupsOptions_Environments_Kdb2 = "kDB2"
 	GetProtectionGroupsOptions_Environments_Kkubernetes = "kKubernetes"
-	GetProtectionGroupsOptions_Environments_Kphysical   = "kPhysical"
-	GetProtectionGroupsOptions_Environments_Ksql        = "kSQL"
+	GetProtectionGroupsOptions_Environments_Koracle = "kOracle"
+	GetProtectionGroupsOptions_Environments_Kphysical = "kPhysical"
+	GetProtectionGroupsOptions_Environments_Ksaphana = "kSAPHANA"
+	GetProtectionGroupsOptions_Environments_Ksql = "kSQL"
 )
 
 // Constants associated with the GetProtectionGroupsOptions.LastRunLocalBackupStatus property.
@@ -18589,9 +19796,12 @@ const (
 
 // Constants associated with the GetRecoveriesOptions.SnapshotEnvironments property.
 const (
+	GetRecoveriesOptions_SnapshotEnvironments_Kdb2 = "kDB2"
 	GetRecoveriesOptions_SnapshotEnvironments_Kkubernetes = "kKubernetes"
-	GetRecoveriesOptions_SnapshotEnvironments_Kphysical   = "kPhysical"
-	GetRecoveriesOptions_SnapshotEnvironments_Ksql        = "kSQL"
+	GetRecoveriesOptions_SnapshotEnvironments_Koracle = "kOracle"
+	GetRecoveriesOptions_SnapshotEnvironments_Kphysical = "kPhysical"
+	GetRecoveriesOptions_SnapshotEnvironments_Ksaphana = "kSAPHANA"
+	GetRecoveriesOptions_SnapshotEnvironments_Ksql = "kSQL"
 )
 
 // Constants associated with the GetRecoveriesOptions.Status property.
@@ -18882,6 +20092,7 @@ const (
 	GetRestorePointsInTimeRangeOptions_Environment_Kazure          = "kAzure"
 	GetRestorePointsInTimeRangeOptions_Environment_Kcassandra      = "kCassandra"
 	GetRestorePointsInTimeRangeOptions_Environment_Kcouchbase      = "kCouchbase"
+	GetRestorePointsInTimeRangeOptions_Environment_Kdb2 = "kDB2"
 	GetRestorePointsInTimeRangeOptions_Environment_Kelastifile     = "kElastifile"
 	GetRestorePointsInTimeRangeOptions_Environment_Kexchange       = "kExchange"
 	GetRestorePointsInTimeRangeOptions_Environment_Kflashblade     = "kFlashBlade"
@@ -20238,8 +21449,11 @@ type HostInformation struct {
 // Constants associated with the HostInformation.Environment property.
 // Specifies the environment of the object.
 const (
+	HostInformation_Environment_Kdb2 = "kDB2"
+	HostInformation_Environment_Koracle = "kOracle"
 	HostInformation_Environment_Kphysical = "kPhysical"
-	HostInformation_Environment_Ksql      = "kSQL"
+	HostInformation_Environment_Ksaphana = "kSAPHANA"
+	HostInformation_Environment_Ksql = "kSQL"
 )
 
 // UnmarshalHostInformation unmarshals an instance of HostInformation from the specified map of raw messages.
@@ -21540,10 +22754,10 @@ func UnmarshalKubernetesProtectionGroupObjectParams(m map[string]json.RawMessage
 // KubernetesProtectionGroupParams : Specifies the parameters which are related to Kubernetes Protection Groups.
 type KubernetesProtectionGroupParams struct {
 	// Specifies which cluster-scoped resources are included in a Kubernetes backup. kIncludeAll: Include all
-	// cluster-scoped resources kExcludeAll: Exclude all cluster-scoped resources kDependentOnly: Include only
-	// cluster-scoped resources that are associated with the namespace-scoped resources being backed up kGranularSelection:
-	// Include/exclude selected cluster-scoped resource types. Requires object level include/exclude params with
-	// selectedResources.
+	// cluster-scoped resources. kExcludeAll: Exclude all cluster-scoped resources. kDependentOnly: Include only
+	// cluster-scoped resources that are associated with the namespace-scoped resources being backed up.
+	// kGranularSelection: Include or exclude the selected cluster-scoped resource types. Requires includeParams or
+	// excludeParams with selectedResources.
 	ClusterScopedResourceInclusionPolicy *string `json:"clusterScopedResourceInclusionPolicy,omitempty"`
 
 	// Specifies if indexing of files and folders is allowed or not while backing up namespace. If allowed files and folder
@@ -21613,9 +22827,9 @@ type KubernetesProtectionGroupParams struct {
 
 // Constants associated with the KubernetesProtectionGroupParams.ClusterScopedResourceInclusionPolicy property.
 // Specifies which cluster-scoped resources are included in a Kubernetes backup. kIncludeAll: Include all cluster-scoped
-// resources kExcludeAll: Exclude all cluster-scoped resources kDependentOnly: Include only cluster-scoped resources
-// that are associated with the namespace-scoped resources being backed up kGranularSelection: Include/exclude selected
-// cluster-scoped resource types. Requires object level include/exclude params with selectedResources.
+// resources. kExcludeAll: Exclude all cluster-scoped resources. kDependentOnly: Include only cluster-scoped resources
+// that are associated with the namespace-scoped resources being backed up. kGranularSelection: Include or exclude the
+// selected cluster-scoped resource types. Requires includeParams or excludeParams with selectedResources.
 const (
 	KubernetesProtectionGroupParams_ClusterScopedResourceInclusionPolicy_Kdependentonly     = "kDependentOnly"
 	KubernetesProtectionGroupParams_ClusterScopedResourceInclusionPolicy_Kexcludeall        = "kExcludeAll"
@@ -22243,7 +23457,7 @@ type KubernetesRecoveryObjectParams struct {
 	RecoverPvcsOnly *bool `json:"recoverPvcsOnly,omitempty"`
 
 	// Specifies the restore hooks to be executed during recovery. Each hook is applied to the pods that match the label
-	// selector specified in the restore hook params.
+	// selector specified in the restore hook params. Restore hooks are not supported when recoverPvcsOnly is true.
 	RestoreHooks []RestoreHookParams `json:"restoreHooks,omitempty"`
 
 	// Specifies the storage class parameters for recovery of namespace.
@@ -22483,8 +23697,9 @@ type KubernetesSourceRegistrationParams struct {
 	// Specifies the priority class name for IBM resources.
 	PriorityClassName *string `json:"priorityClassName,omitempty"`
 
-	// Specifies the base URL of the container image registry from which Kubernetes source-side components (Velero,
-	// DataMover, Dataprotect-plugin) are pulled during upgrades. This is an optional field and defaults to empty.
+	// Do not set this field. Custom registry base URLs are not supported. Specifies the base URL of the container image
+	// registry from which Kubernetes source-side components (Velero, DataMover, Dataprotect-plugin) are pulled during
+	// upgrades.
 	RegistryBaseURL *string `json:"registryBaseUrl,omitempty"`
 
 	// Specifies resource annotations to be applied on IBM resources.
@@ -22500,8 +23715,9 @@ type KubernetesSourceRegistrationParams struct {
 	ServiceAnnotations []KubernetesServiceAnnotationObject `json:"serviceAnnotations,omitempty"`
 
 	// Specifies the upgrade mode for Kubernetes source-side components (Velero, DataMover, Dataprotect-plugin). 'kManual'
-	// requires manual upgrade trigger, 'kAlwaysAsk' discovers upgrades automatically but requires user approval,
-	// 'kAlwaysAllow' discovers and applies upgrades automatically.
+	// requires manual upgrade trigger. 'kAlwaysAsk' discovers upgrades automatically but requires user approval.
+	// 'kAlwaysAllow' discovers and applies upgrades automatically. Defaults to 'kManual' when omitted. For 'kAlwaysAsk'
+	// and 'kAlwaysAllow', do not specify the custom image location fields of the managed components.
 	UpgradeMode *string `json:"upgradeMode,omitempty"`
 
 	// Specifies the velero AWS plugin image location of the Kubernetes source.
@@ -22557,8 +23773,9 @@ const (
 
 // Constants associated with the KubernetesSourceRegistrationParams.UpgradeMode property.
 // Specifies the upgrade mode for Kubernetes source-side components (Velero, DataMover, Dataprotect-plugin). 'kManual'
-// requires manual upgrade trigger, 'kAlwaysAsk' discovers upgrades automatically but requires user approval,
-// 'kAlwaysAllow' discovers and applies upgrades automatically.
+// requires manual upgrade trigger. 'kAlwaysAsk' discovers upgrades automatically but requires user approval.
+// 'kAlwaysAllow' discovers and applies upgrades automatically. Defaults to 'kManual' when omitted. For 'kAlwaysAsk' and
+// 'kAlwaysAllow', do not specify the custom image location fields of the managed components.
 const (
 	KubernetesSourceRegistrationParams_UpgradeMode_Kalwaysallow = "kAlwaysAllow"
 	KubernetesSourceRegistrationParams_UpgradeMode_Kalwaysask   = "kAlwaysAsk"
@@ -25879,6 +27096,9 @@ type Object struct {
 	// Specifies the parameters for Msssql object.
 	MssqlParams *ObjectMssqlParams `json:"mssqlParams,omitempty"`
 
+	// Object details for Oracle.
+	OracleParams *OracleObjectEntityParams `json:"oracleParams,omitempty"`
+
 	// Specifies the parameters for Physical object.
 	PhysicalParams *ObjectPhysicalParams `json:"physicalParams,omitempty"`
 }
@@ -25886,8 +27106,11 @@ type Object struct {
 // Constants associated with the Object.Environment property.
 // Specifies the environment of the object.
 const (
+	Object_Environment_Kdb2 = "kDB2"
+	Object_Environment_Koracle = "kOracle"
 	Object_Environment_Kphysical = "kPhysical"
-	Object_Environment_Ksql      = "kSQL"
+	Object_Environment_Ksaphana = "kSAPHANA"
+	Object_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the Object.ProtectionType property.
@@ -26010,6 +27233,11 @@ func UnmarshalObject(m map[string]json.RawMessage, result interface{}) (err erro
 	err = core.UnmarshalModel(m, "mssqlParams", &obj.MssqlParams, UnmarshalObjectMssqlParams)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "mssqlParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleParams", &obj.OracleParams, UnmarshalOracleObjectEntityParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleParams-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalModel(m, "physicalParams", &obj.PhysicalParams, UnmarshalObjectPhysicalParams)
@@ -26469,9 +27697,11 @@ type ObjectProtectionStatsSummary struct {
 // Constants associated with the ObjectProtectionStatsSummary.Environment property.
 // Specifies the environment of the object.
 const (
-	ObjectProtectionStatsSummary_Environment_Koracle   = "kOracle"
+	ObjectProtectionStatsSummary_Environment_Kdb2 = "kDB2"
+	ObjectProtectionStatsSummary_Environment_Koracle = "kOracle"
 	ObjectProtectionStatsSummary_Environment_Kphysical = "kPhysical"
-	ObjectProtectionStatsSummary_Environment_Ksql      = "kSQL"
+	ObjectProtectionStatsSummary_Environment_Ksaphana = "kSAPHANA"
+	ObjectProtectionStatsSummary_Environment_Ksql = "kSQL"
 )
 
 // UnmarshalObjectProtectionStatsSummary unmarshals an instance of ObjectProtectionStatsSummary from the specified map of raw messages.
@@ -26645,6 +27875,9 @@ type ObjectSnapshot struct {
 	// Specifies the ownership context for the target.
 	OwnershipContext *string `json:"ownershipContext,omitempty"`
 
+	// Specifies the common parameters for Oracle database objects.
+	OracleParams *OracleObjectParams `json:"oracleParams,omitempty"`
+
 	// Specifies parameters of Physical type snapshots.
 	PhysicalParams *PhysicalSnapshotParams `json:"physicalParams,omitempty"`
 
@@ -26697,6 +27930,7 @@ const (
 	ObjectSnapshot_Environment_Kazure          = "kAzure"
 	ObjectSnapshot_Environment_Kcassandra      = "kCassandra"
 	ObjectSnapshot_Environment_Kcouchbase      = "kCouchbase"
+	ObjectSnapshot_Environment_Kdb2 = "kDB2"
 	ObjectSnapshot_Environment_Kelastifile     = "kElastifile"
 	ObjectSnapshot_Environment_Kexchange       = "kExchange"
 	ObjectSnapshot_Environment_Kflashblade     = "kFlashBlade"
@@ -26873,6 +28107,11 @@ func UnmarshalObjectSnapshot(m map[string]json.RawMessage, result interface{}) (
 	err = core.UnmarshalPrimitive(m, "ownershipContext", &obj.OwnershipContext)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "ownershipContext-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleParams", &obj.OracleParams, UnmarshalOracleObjectParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleParams-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalModel(m, "physicalParams", &obj.PhysicalParams, UnmarshalPhysicalSnapshotParams)
@@ -27149,8 +28388,11 @@ type ObjectSummary struct {
 // Constants associated with the ObjectSummary.Environment property.
 // Specifies the environment of the object.
 const (
+	ObjectSummary_Environment_Kdb2 = "kDB2"
+	ObjectSummary_Environment_Koracle = "kOracle"
 	ObjectSummary_Environment_Kphysical = "kPhysical"
-	ObjectSummary_Environment_Ksql      = "kSQL"
+	ObjectSummary_Environment_Ksaphana = "kSAPHANA"
+	ObjectSummary_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the ObjectSummary.ProtectionType property.
@@ -27559,6 +28801,616 @@ func UnmarshalOnpremDeployTargetConfiguration(m map[string]json.RawMessage, resu
 	return
 }
 
+// OracleArchiveLogInfo : Specifies information related to archive log restore.
+type OracleArchiveLogInfo struct {
+	// Specifies destination where archive logs are to be restored.
+	ArchiveLogRestoreDest *string `json:"archiveLogRestoreDest,omitempty"`
+
+	// Specifies an array of oracle restore ranges.
+	RangeInfoVec []OracleRangeMetaInfo `json:"rangeInfoVec,omitempty"`
+
+	// Specifies the type of range.
+	RangeType *string `json:"rangeType,omitempty"`
+}
+
+// Constants associated with the OracleArchiveLogInfo.RangeType property.
+// Specifies the type of range.
+const (
+	OracleArchiveLogInfo_RangeType_Scn = "Scn"
+	OracleArchiveLogInfo_RangeType_Sequence = "Sequence"
+	OracleArchiveLogInfo_RangeType_Time = "Time"
+)
+
+// UnmarshalOracleArchiveLogInfo unmarshals an instance of OracleArchiveLogInfo from the specified map of raw messages.
+func UnmarshalOracleArchiveLogInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleArchiveLogInfo)
+	err = core.UnmarshalPrimitive(m, "archiveLogRestoreDest", &obj.ArchiveLogRestoreDest)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "archiveLogRestoreDest-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "rangeInfoVec", &obj.RangeInfoVec, UnmarshalOracleRangeMetaInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "rangeInfoVec-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "rangeType", &obj.RangeType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "rangeType-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleDatabaseHost : Specifies details about an Oracle database host.
+type OracleDatabaseHost struct {
+	// Specifies the number of channels to be created for this host. Default value for the number of channels will be
+	// calculated as the minimum of number of nodes in IBM cluster and 2 * number of CPU on the host.
+	ChannelCount *int64 `json:"channelCount,omitempty"`
+
+	// Specifies the id of the database host from which backup is allowed.
+	HostID *string `json:"hostId,omitempty"`
+
+	// Specifies the port where the Database is listening.
+	Port *int64 `json:"port,omitempty"`
+
+	// Specifies details about capturing Oracle SBT host info.
+	SbtHostParams *OracleSbtHostParams `json:"sbtHostParams,omitempty"`
+}
+
+// UnmarshalOracleDatabaseHost unmarshals an instance of OracleDatabaseHost from the specified map of raw messages.
+func UnmarshalOracleDatabaseHost(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleDatabaseHost)
+	err = core.UnmarshalPrimitive(m, "channelCount", &obj.ChannelCount)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "channelCount-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "hostId", &obj.HostID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "hostId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "port", &obj.Port)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "port-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "sbtHostParams", &obj.SbtHostParams, UnmarshalOracleSbtHostParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sbtHostParams-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleDbChannel : Specifies the DB channel info for all the databases of app entity. Length of this array will be 1 for RAC and
+// Standalone setups.
+type OracleDbChannel struct {
+	// Specifies the number of days archive log should be stored. For keeping the archived log forever, set this to -1. For
+	// deleting the archived log immediately, set this to 0. For deleting the archived log after n days, set this to n.
+	ArchiveLogRetentionDays *int64 `json:"archiveLogRetentionDays,omitempty"`
+
+	// Specifies the number of hours archive log should be stored. For keeping the archived log forever, set this to -1.
+	// For deleting the archived log immediately, set this to 0. For deleting the archived log after k hours, set this to
+	// k.
+	ArchiveLogRetentionHours *int64 `json:"archiveLogRetentionHours,omitempty"`
+
+	// Specifies the object to hold username and password.
+	Credentials *Credentials `json:"credentials,omitempty"`
+
+	// Specifies the Node info from where we are allowed to take the backup/restore.
+	DatabaseNodeList []OracleDatabaseHost `json:"databaseNodeList,omitempty"`
+
+	// Specifies the unique Name of the database.
+	DatabaseUniqueName *string `json:"databaseUniqueName,omitempty"`
+
+	// Specifies the database unique id. This is an internal field and is filled by magneto master based on corresponding
+	// app entity id.
+	DatabaseUUID *string `json:"databaseUuid,omitempty"`
+
+	// Specifies the default number of channels to use per node per database. This value is used on all Oracle Database
+	// Nodes unless databaseNodeList item's channelCount is specified for the node. Default value for the number of
+	// channels will be calculated as the minimum of number of nodes in IBM cluster and 2 * number of CPU on the host. If
+	// the number of channels is unspecified here and unspecified within databaseNodeList, the above formula will be used
+	// to determine the same.
+	DefaultChannelCount *int64 `json:"defaultChannelCount,omitempty"`
+
+	// Control the Oracle Data Guard role based backup.
+	DgRoleBasedBackup *DgRoleBasedBackup `json:"dgRoleBasedBackup,omitempty"`
+
+	// Specifies whether the database having the Primary role within Data Guard configuration is to be backed up.
+	EnableDgPrimaryBackup *bool `json:"enableDgPrimaryBackup,omitempty"`
+
+	// Specifies the maximum number of hosts from which backup/restore is allowed in parallel. This will be less than or
+	// equal to the number of databaseNode specified within databaseNodeList.
+	MaxHostCount *int64 `json:"maxHostCount,omitempty"`
+
+	// Specifies the type of Oracle RMAN backup requested.
+	RmanBackupType *string `json:"rmanBackupType,omitempty"`
+}
+
+// Constants associated with the OracleDbChannel.RmanBackupType property.
+// Specifies the type of Oracle RMAN backup requested.
+const (
+	OracleDbChannel_RmanBackupType_Kbackupsets = "kBackupSets"
+	OracleDbChannel_RmanBackupType_Kimagecopy = "kImageCopy"
+	OracleDbChannel_RmanBackupType_Ksbt = "kSbt"
+)
+
+// UnmarshalOracleDbChannel unmarshals an instance of OracleDbChannel from the specified map of raw messages.
+func UnmarshalOracleDbChannel(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleDbChannel)
+	err = core.UnmarshalPrimitive(m, "archiveLogRetentionDays", &obj.ArchiveLogRetentionDays)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "archiveLogRetentionDays-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "archiveLogRetentionHours", &obj.ArchiveLogRetentionHours)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "archiveLogRetentionHours-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "credentials", &obj.Credentials, UnmarshalCredentials)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "credentials-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "databaseNodeList", &obj.DatabaseNodeList, UnmarshalOracleDatabaseHost)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "databaseNodeList-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "databaseUniqueName", &obj.DatabaseUniqueName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "databaseUniqueName-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "databaseUuid", &obj.DatabaseUUID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "databaseUuid-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "defaultChannelCount", &obj.DefaultChannelCount)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "defaultChannelCount-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "dgRoleBasedBackup", &obj.DgRoleBasedBackup, UnmarshalDgRoleBasedBackup)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "dgRoleBasedBackup-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "enableDgPrimaryBackup", &obj.EnableDgPrimaryBackup)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "enableDgPrimaryBackup-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "maxHostCount", &obj.MaxHostCount)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "maxHostCount-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "rmanBackupType", &obj.RmanBackupType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "rmanBackupType-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleObjectEntityParams : Object details for Oracle.
+type OracleObjectEntityParams struct {
+	// Object details about Oracle database entity info.
+	DatabaseEntityInfo *DatabaseEntityInfo `json:"databaseEntityInfo,omitempty"`
+
+	// Specifies the host information for a objects. This is mainly populated in case of App objects where app object is
+	// hosted by another object such as VM or physical server.
+	HostInfo *HostInformation `json:"hostInfo,omitempty"`
+
+	// Specifies the type of Oracle RMAN backup type.
+	RmanBackupType *string `json:"rmanBackupType,omitempty"`
+}
+
+// Constants associated with the OracleObjectEntityParams.RmanBackupType property.
+// Specifies the type of Oracle RMAN backup type.
+const (
+	OracleObjectEntityParams_RmanBackupType_Kbackupsets = "kBackupSets"
+	OracleObjectEntityParams_RmanBackupType_Kimagecopy = "kImageCopy"
+	OracleObjectEntityParams_RmanBackupType_Ksbt = "kSbt"
+)
+
+// UnmarshalOracleObjectEntityParams unmarshals an instance of OracleObjectEntityParams from the specified map of raw messages.
+func UnmarshalOracleObjectEntityParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleObjectEntityParams)
+	err = core.UnmarshalModel(m, "databaseEntityInfo", &obj.DatabaseEntityInfo, UnmarshalDatabaseEntityInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "databaseEntityInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "hostInfo", &obj.HostInfo, UnmarshalHostInformation)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "hostInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "rmanBackupType", &obj.RmanBackupType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "rmanBackupType-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleObjectParams : Specifies the common parameters for Oracle database objects.
+type OracleObjectParams struct {
+	// Specifies the type of Oracle RMAN backup type.
+	RmanBackupType *string `json:"rmanBackupType,omitempty"`
+}
+
+// Constants associated with the OracleObjectParams.RmanBackupType property.
+// Specifies the type of Oracle RMAN backup type.
+const (
+	OracleObjectParams_RmanBackupType_Kbackupsets = "kBackupSets"
+	OracleObjectParams_RmanBackupType_Kimagecopy = "kImageCopy"
+	OracleObjectParams_RmanBackupType_Ksbt = "kSbt"
+)
+
+// UnmarshalOracleObjectParams unmarshals an instance of OracleObjectParams from the specified map of raw messages.
+func UnmarshalOracleObjectParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleObjectParams)
+	err = core.UnmarshalPrimitive(m, "rmanBackupType", &obj.RmanBackupType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "rmanBackupType-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OraclePdbObjectInfo : Specifies information PDB object to restore.
+type OraclePdbObjectInfo struct {
+	// Specifies pluggable database id.
+	DbID *string `json:"dbId" validate:"required"`
+
+	// Specifies name of the DB.
+	DbName *string `json:"dbName" validate:"required"`
+}
+
+// NewOraclePdbObjectInfo : Instantiate OraclePdbObjectInfo (Generic Model Constructor)
+func (*BackupRecoveryV1) NewOraclePdbObjectInfo(dbID string, dbName string) (_model *OraclePdbObjectInfo, err error) {
+	_model = &OraclePdbObjectInfo{
+		DbID: core.StringPtr(dbID),
+		DbName: core.StringPtr(dbName),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalOraclePdbObjectInfo unmarshals an instance of OraclePdbObjectInfo from the specified map of raw messages.
+func UnmarshalOraclePdbObjectInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OraclePdbObjectInfo)
+	err = core.UnmarshalPrimitive(m, "dbId", &obj.DbID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "dbId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "dbName", &obj.DbName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "dbName-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleProtectionGroupDbParams : Specifies the parameters of individual databases to create Oracle Protection Group.
+type OracleProtectionGroupDbParams struct {
+	// Specifies the id of the Oracle database.
+	DatabaseID *int64 `json:"databaseId,omitempty"`
+
+	// Specifies the name of the Oracle database.
+	DatabaseName *string `json:"databaseName,omitempty"`
+
+	// Specifies the Oracle database node channels info. If not specified, the default values assigned by the server are
+	// applied to all the databases.
+	DbChannels []OracleDbChannel `json:"dbChannels,omitempty"`
+}
+
+// UnmarshalOracleProtectionGroupDbParams unmarshals an instance of OracleProtectionGroupDbParams from the specified map of raw messages.
+func UnmarshalOracleProtectionGroupDbParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleProtectionGroupDbParams)
+	err = core.UnmarshalPrimitive(m, "databaseId", &obj.DatabaseID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "databaseId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "databaseName", &obj.DatabaseName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "databaseName-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "dbChannels", &obj.DbChannels, UnmarshalOracleDbChannel)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "dbChannels-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleProtectionGroupObjectParams : Specifies the object identifier to create Oracle Protection Group.
+type OracleProtectionGroupObjectParams struct {
+	// Specifies the properties of the Oracle databases.
+	DbParams []OracleProtectionGroupDbParams `json:"dbParams,omitempty"`
+
+	// Specifies the id of the host on which databases are hosted.
+	SourceID *int64 `json:"sourceId" validate:"required"`
+
+	// Specifies the name of the host on which databases are hosted.
+	SourceName *string `json:"sourceName,omitempty"`
+}
+
+// NewOracleProtectionGroupObjectParams : Instantiate OracleProtectionGroupObjectParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewOracleProtectionGroupObjectParams(sourceID int64) (_model *OracleProtectionGroupObjectParams, err error) {
+	_model = &OracleProtectionGroupObjectParams{
+		SourceID: core.Int64Ptr(sourceID),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalOracleProtectionGroupObjectParams unmarshals an instance of OracleProtectionGroupObjectParams from the specified map of raw messages.
+func UnmarshalOracleProtectionGroupObjectParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleProtectionGroupObjectParams)
+	err = core.UnmarshalModel(m, "dbParams", &obj.DbParams, UnmarshalOracleProtectionGroupDbParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "dbParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "sourceId", &obj.SourceID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "sourceName", &obj.SourceName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceName-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleProtectionGroupParams : Specifies the parameters to create Oracle Protection Group.
+type OracleProtectionGroupParams struct {
+	// Time in seconds after which the full backup of the database in given backup job should be auto-killed.
+	FullAutoKillTimeoutSecs *int64 `json:"fullAutoKillTimeoutSecs,omitempty"`
+
+	// Time in seconds after which the incremental backup of the database in given backup job should be auto-killed.
+	IncrAutoKillTimeoutSecs *int64 `json:"incrAutoKillTimeoutSecs,omitempty"`
+
+	// Time in seconds after which the log backup of the database in given backup job should be auto-killed.
+	LogAutoKillTimeoutSecs *int64 `json:"logAutoKillTimeoutSecs,omitempty"`
+
+	// Specifies the preferred protocol to use if this device supports multiple protocols.
+	NfsProtocol *string `json:"nfsProtocol,omitempty"`
+
+	// Specifies the list of object ids to be protected.
+	Objects []OracleProtectionGroupObjectParams `json:"objects" validate:"required"`
+
+	// Specifies whether the mountpoints created while backing up Oracle DBs should be persisted. Defaults to true if value
+	// is null to handle the backward compatibility for the upgrade case.
+	PersistMountpoints *bool `json:"persistMountpoints,omitempty"`
+
+	// Specifies the params for pre and post scripts.
+	PrePostScript *PrePostScriptParams `json:"prePostScript,omitempty"`
+
+	// Specifies VLAN params associated with the backup/restore operation.
+	VlanParams *VlanParams `json:"vlanParams,omitempty"`
+}
+
+// Constants associated with the OracleProtectionGroupParams.NfsProtocol property.
+// Specifies the preferred protocol to use if this device supports multiple protocols.
+const (
+	OracleProtectionGroupParams_NfsProtocol_Kcifs1 = "kCifs1"
+	OracleProtectionGroupParams_NfsProtocol_Kcifs2 = "kCifs2"
+	OracleProtectionGroupParams_NfsProtocol_Kcifs3 = "kCifs3"
+	OracleProtectionGroupParams_NfsProtocol_Knfs3 = "kNfs3"
+	OracleProtectionGroupParams_NfsProtocol_Knfs41 = "kNfs4_1"
+	OracleProtectionGroupParams_NfsProtocol_Knoprotocol = "kNoProtocol"
+)
+
+// NewOracleProtectionGroupParams : Instantiate OracleProtectionGroupParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewOracleProtectionGroupParams(objects []OracleProtectionGroupObjectParams) (_model *OracleProtectionGroupParams, err error) {
+	_model = &OracleProtectionGroupParams{
+		Objects: objects,
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalOracleProtectionGroupParams unmarshals an instance of OracleProtectionGroupParams from the specified map of raw messages.
+func UnmarshalOracleProtectionGroupParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleProtectionGroupParams)
+	err = core.UnmarshalPrimitive(m, "fullAutoKillTimeoutSecs", &obj.FullAutoKillTimeoutSecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "fullAutoKillTimeoutSecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "incrAutoKillTimeoutSecs", &obj.IncrAutoKillTimeoutSecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "incrAutoKillTimeoutSecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "logAutoKillTimeoutSecs", &obj.LogAutoKillTimeoutSecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "logAutoKillTimeoutSecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "nfsProtocol", &obj.NfsProtocol)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "nfsProtocol-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "objects", &obj.Objects, UnmarshalOracleProtectionGroupObjectParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "objects-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "persistMountpoints", &obj.PersistMountpoints)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "persistMountpoints-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "prePostScript", &obj.PrePostScript, UnmarshalPrePostScriptParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "prePostScript-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "vlanParams", &obj.VlanParams, UnmarshalVlanParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "vlanParams-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleRangeMetaInfo : Specifies Range related information for an oracle db.
+type OracleRangeMetaInfo struct {
+	// Specifies ending value of the range in time (usecs), SCN or sequence no.
+	EndOfRange *int64 `json:"endOfRange,omitempty"`
+
+	// Specifies incarnation id associated with the oracle db for which the restore range belongs. Only applicable for
+	// ranges of type SCN and sequence no.
+	IncarnationID *int64 `json:"incarnationId,omitempty"`
+
+	// Specifies id of the Protection Group corresponding to this oracle range.
+	ProtectionGroupID *string `json:"protectionGroupId,omitempty"`
+
+	// Specifies resetlogs identifier associated with the oracle range. Only applicable for ranges of type SCN and sequence
+	// no.
+	ResetLogID *int64 `json:"resetLogId,omitempty"`
+
+	// Specifies starting value of the range in time (usecs), SCN or sequence no.
+	StartOfRange *int64 `json:"startOfRange,omitempty"`
+
+	// Specifies thread id associated with the oracle db for which the restore range belongs. Only applicable for ranges of
+	// type sequence no.
+	ThreadID *int64 `json:"threadId,omitempty"`
+}
+
+// UnmarshalOracleRangeMetaInfo unmarshals an instance of OracleRangeMetaInfo from the specified map of raw messages.
+func UnmarshalOracleRangeMetaInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleRangeMetaInfo)
+	err = core.UnmarshalPrimitive(m, "endOfRange", &obj.EndOfRange)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "endOfRange-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "incarnationId", &obj.IncarnationID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "incarnationId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "protectionGroupId", &obj.ProtectionGroupID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "protectionGroupId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "resetLogId", &obj.ResetLogID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "resetLogId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "startOfRange", &obj.StartOfRange)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "startOfRange-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "threadId", &obj.ThreadID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "threadId-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleRecoveryValidationInfo : Specifies information related to Oracle Recovery Validation.
+type OracleRecoveryValidationInfo struct {
+	// Specifies whether we will be creating a dummy oracle instance to run the validations. Generally if source and target
+	// location are different we create a dummy oracle instance else we use the source db.
+	CreateDummyInstance *bool `json:"createDummyInstance,omitempty"`
+}
+
+// UnmarshalOracleRecoveryValidationInfo unmarshals an instance of OracleRecoveryValidationInfo from the specified map of raw messages.
+func UnmarshalOracleRecoveryValidationInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleRecoveryValidationInfo)
+	err = core.UnmarshalPrimitive(m, "createDummyInstance", &obj.CreateDummyInstance)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "createDummyInstance-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleSbtHostParams : Specifies details about capturing Oracle SBT host info.
+type OracleSbtHostParams struct {
+	// Specifies the path of sbt library.
+	SbtLibraryPath *string `json:"sbtLibraryPath,omitempty"`
+
+	// Specifies the IBM view path.
+	ViewFsPath *string `json:"viewFsPath,omitempty"`
+
+	// Specifies the list of IBM primary VIPs.
+	VipList []string `json:"vipList,omitempty"`
+
+	// Specifies the Vlan information for IBM cluster.
+	VlanInfoList []OracleVlanInfo `json:"vlanInfoList,omitempty"`
+}
+
+// UnmarshalOracleSbtHostParams unmarshals an instance of OracleSbtHostParams from the specified map of raw messages.
+func UnmarshalOracleSbtHostParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleSbtHostParams)
+	err = core.UnmarshalPrimitive(m, "sbtLibraryPath", &obj.SbtLibraryPath)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sbtLibraryPath-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "viewFsPath", &obj.ViewFsPath)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "viewFsPath-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "vipList", &obj.VipList)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "vipList-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "vlanInfoList", &obj.VlanInfoList, UnmarshalOracleVlanInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "vlanInfoList-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // OracleTier : Specifies the settings for a Oracle tier.
 type OracleTier struct {
 	// Specifies the unit for moving the data from current tier to next tier. This unit will be a base unit for the
@@ -27650,6 +29502,48 @@ func UnmarshalOracleTiers(m map[string]json.RawMessage, result interface{}) (err
 	err = core.UnmarshalModel(m, "tiers", &obj.Tiers, UnmarshalOracleTier)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "tiers-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// OracleVlanInfo : Specifies details about capturing IBM cluster VLAN info for Oracle workflow.
+type OracleVlanInfo struct {
+	// Specifies the gateway of this VLAN.
+	Gateway *string `json:"gateway,omitempty"`
+
+	// Specifies the Id of this VLAN.
+	ID *int64 `json:"id,omitempty"`
+
+	// Specifies the list of Ips in this VLAN.
+	IpList []string `json:"ipList,omitempty"`
+
+	// Specifies the subnet Ip for this VLAN.
+	SubnetIp *string `json:"subnetIp,omitempty"`
+}
+
+// UnmarshalOracleVlanInfo unmarshals an instance of OracleVlanInfo from the specified map of raw messages.
+func UnmarshalOracleVlanInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(OracleVlanInfo)
+	err = core.UnmarshalPrimitive(m, "gateway", &obj.Gateway)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "gateway-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "id", &obj.ID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "id-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "ipList", &obj.IpList)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "ipList-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "subnetIp", &obj.SubnetIp)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "subnetIp-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -27819,9 +29713,12 @@ type PatchProtectionSourceRegistrationOptions struct {
 // Specifies the environment type of the Protection Source to be patched. Currently the only environment supported is
 // kCassandra.
 const (
+	PatchProtectionSourceRegistrationOptions_Environment_Kdb2 = "kDB2"
 	PatchProtectionSourceRegistrationOptions_Environment_Kkubernetes = "kKubernetes"
-	PatchProtectionSourceRegistrationOptions_Environment_Kphysical   = "kPhysical"
-	PatchProtectionSourceRegistrationOptions_Environment_Ksql        = "kSQL"
+	PatchProtectionSourceRegistrationOptions_Environment_Koracle = "kOracle"
+	PatchProtectionSourceRegistrationOptions_Environment_Kphysical = "kPhysical"
+	PatchProtectionSourceRegistrationOptions_Environment_Ksaphana = "kSAPHANA"
+	PatchProtectionSourceRegistrationOptions_Environment_Ksql = "kSQL"
 )
 
 // NewPatchProtectionSourceRegistrationOptions : Instantiate PatchProtectionSourceRegistrationOptions
@@ -28002,29 +29899,39 @@ type PerformKubernetesComponentUpgradeActionOptions struct {
 	// Specifies the entity id of the registered Kubernetes cluster.
 	SourceID *int64 `json:"sourceId" validate:"required"`
 
-	// Specifies the action type.<br> 'Approve' approves all pending component upgrades for the cluster.
+	// Specifies the unique id of the tenant.
+	XIBMTenantID *string `json:"X-IBM-Tenant-Id" validate:"required"`
+
+	// Specifies the action type. 'Approve' approves all pending component upgrades for the cluster.
 	Action *string `json:"action,omitempty"`
 
-	// Allows users to set headers on API requests.
+	// Allows users to set headers on API requests
 	Headers map[string]string
 }
 
 // Constants associated with the PerformKubernetesComponentUpgradeActionOptions.Action property.
-// Specifies the action type.<br> 'Approve' approves all pending component upgrades for the cluster.
+// Specifies the action type. 'Approve' approves all pending component upgrades for the cluster.
 const (
 	PerformKubernetesComponentUpgradeActionOptions_Action_Approve = "Approve"
 )
 
 // NewPerformKubernetesComponentUpgradeActionOptions : Instantiate PerformKubernetesComponentUpgradeActionOptions
-func (*BackupRecoveryV1) NewPerformKubernetesComponentUpgradeActionOptions(sourceID int64) *PerformKubernetesComponentUpgradeActionOptions {
+func (*BackupRecoveryV1) NewPerformKubernetesComponentUpgradeActionOptions(sourceID int64, xIBMTenantID string) *PerformKubernetesComponentUpgradeActionOptions {
 	return &PerformKubernetesComponentUpgradeActionOptions{
 		SourceID: core.Int64Ptr(sourceID),
+		XIBMTenantID: core.StringPtr(xIBMTenantID),
 	}
 }
 
 // SetSourceID : Allow user to set SourceID
 func (_options *PerformKubernetesComponentUpgradeActionOptions) SetSourceID(sourceID int64) *PerformKubernetesComponentUpgradeActionOptions {
 	_options.SourceID = core.Int64Ptr(sourceID)
+	return _options
+}
+
+// SetXIBMTenantID : Allow user to set XIBMTenantID
+func (_options *PerformKubernetesComponentUpgradeActionOptions) SetXIBMTenantID(xIBMTenantID string) *PerformKubernetesComponentUpgradeActionOptions {
+	_options.XIBMTenantID = core.StringPtr(xIBMTenantID)
 	return _options
 }
 
@@ -29459,26 +31366,53 @@ func UnmarshalPhysicalVolumeProtectionGroupParams(m map[string]json.RawMessage, 
 	return
 }
 
+// PluggableDatabaseInfo : Specifies the information about Pluggable databases.
+type PluggableDatabaseInfo struct {
+	// Specifies the database Id of the Pluggable DB.
+	DatabaseID *string `json:"databaseId,omitempty"`
+
+	// Specifies the name of the Pluggable DB.
+	DatabaseName *string `json:"databaseName,omitempty"`
+}
+
+// UnmarshalPluggableDatabaseInfo unmarshals an instance of PluggableDatabaseInfo from the specified map of raw messages.
+func UnmarshalPluggableDatabaseInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(PluggableDatabaseInfo)
+	err = core.UnmarshalPrimitive(m, "databaseId", &obj.DatabaseID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "databaseId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "databaseName", &obj.DatabaseName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "databaseName-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // PostRecoveryHookParams : Specifies a post recovery hook command to be executed inside a running container of the restored pod after the
 // container becomes ready.
 type PostRecoveryHookParams struct {
-	// Specifies the command as a string to be executed in the post recovery hook. Example: sh -c 'touch
-	// /tmp/velero-exechook.txt'.
+	// Specifies the command as a string to be executed in the post recovery hook. The command is not run in a shell
+	// implicitly; use a shell explicitly for pipelines or multiple commands.
 	Command *string `json:"command" validate:"required"`
 
-	// Specifies the maximum command execution time in seconds. When timeout expires, process is terminated and the exec
-	// hook error policy is applied. Default: 60 seconds.
+	// Specifies the maximum command execution time in seconds. When timeout expires, process is terminated and the error
+	// policy is applied. Valid range: 1 through 10800. Default: 60 seconds.
 	CommandTimeoutSecs *int64 `json:"commandTimeoutSecs,omitempty"`
 
-	// Specifies the name of the target container in which the command will be executed.
+	// Specifies the name of the existing application container in which the command will be executed. The first container
+	// is used when omitted.
 	ContainerName *string `json:"containerName,omitempty"`
 
 	// Specifies whether to wait for the container to be ready before executing the command. Default: true.
 	WaitForReady *bool `json:"waitForReady,omitempty"`
 
-	// Specifies the maximum time to wait for the container to be ready in seconds. When timeout expires, and the container
-	// is not ready, hook is skipped and the exec hook error policy is applied. Default: 600 seconds When waitForReady is
-	// false, waitTimeoutSecs is ignored.
+	// Specifies the maximum time to wait for the container to be ready in seconds. When timeout expires and the container
+	// is not ready, the hook is skipped and the error policy is applied. Valid range: 1 through 10800. Default: 600
+	// seconds. Do not specify when waitForReady is false.
 	WaitTimeoutSecs *int64 `json:"waitTimeoutSecs,omitempty"`
 }
 
@@ -29528,13 +31462,15 @@ func UnmarshalPostRecoveryHookParams(m map[string]json.RawMessage, result interf
 
 // PreRecoveryHookParams : Specifies the parameters for a pre recovery hook to be executed as part of a restore hook during recovery.
 type PreRecoveryHookParams struct {
-	// Specifies the command to be executed in the init container. Example: sh -c 'touch /tmp/velero-exechook.txt'.
+	// Specifies the command to be executed in the init container. The command is not run in a shell implicitly; use a
+	// shell explicitly for pipelines or multiple commands.
 	Command *string `json:"command" validate:"required"`
 
-	// Specifies the image for the init container to be injected.
+	// Specifies the image for the init container to be injected. The target cluster must be able to pull this image.
 	ContainerImage *string `json:"containerImage" validate:"required"`
 
-	// Specifies the name of the init container to be injected.
+	// Specifies the name of the init container to be injected. Must be unique within the restore hook. Generated when
+	// omitted.
 	ContainerName *string `json:"containerName,omitempty"`
 
 	// Specifies the list of volume mounts for the pod's existing volumes.
@@ -29771,6 +31707,9 @@ type ProtectedObject struct {
 	// Specifies the parameters for Msssql object.
 	MssqlParams *ProtectedObjectMssqlParams `json:"mssqlParams,omitempty"`
 
+	// Object details for Oracle.
+	OracleParams *OracleObjectEntityParams `json:"oracleParams,omitempty"`
+
 	// Specifies the parameters for Physical object.
 	PhysicalParams *ProtectedObjectPhysicalParams `json:"physicalParams,omitempty"`
 
@@ -29784,8 +31723,11 @@ type ProtectedObject struct {
 // Constants associated with the ProtectedObject.Environment property.
 // Specifies the environment of the object.
 const (
+	ProtectedObject_Environment_Kdb2 = "kDB2"
+	ProtectedObject_Environment_Koracle = "kOracle"
 	ProtectedObject_Environment_Kphysical = "kPhysical"
-	ProtectedObject_Environment_Ksql      = "kSQL"
+	ProtectedObject_Environment_Ksaphana = "kSAPHANA"
+	ProtectedObject_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the ProtectedObject.ProtectionType property.
@@ -29908,6 +31850,11 @@ func UnmarshalProtectedObject(m map[string]json.RawMessage, result interface{}) 
 	err = core.UnmarshalModel(m, "mssqlParams", &obj.MssqlParams, UnmarshalProtectedObjectMssqlParams)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "mssqlParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleParams", &obj.OracleParams, UnmarshalOracleObjectEntityParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleParams-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalModel(m, "physicalParams", &obj.PhysicalParams, UnmarshalProtectedObjectPhysicalParams)
@@ -30034,8 +31981,11 @@ type ProtectedObjectSourceInfo struct {
 // Constants associated with the ProtectedObjectSourceInfo.Environment property.
 // Specifies the environment of the object.
 const (
+	ProtectedObjectSourceInfo_Environment_Kdb2 = "kDB2"
+	ProtectedObjectSourceInfo_Environment_Koracle = "kOracle"
 	ProtectedObjectSourceInfo_Environment_Kphysical = "kPhysical"
-	ProtectedObjectSourceInfo_Environment_Ksql      = "kSQL"
+	ProtectedObjectSourceInfo_Environment_Ksaphana = "kSAPHANA"
+	ProtectedObjectSourceInfo_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the ProtectedObjectSourceInfo.ProtectionType property.
@@ -30387,6 +32337,15 @@ type ProtectionGroupResponse struct {
 	// Specifies the advanced configuration for a protection job.
 	AdvancedConfigs []KeyValuePair `json:"advancedConfigs,omitempty"`
 
+	// Specifies parameters related to the DB2 Protection job.
+	Db2Params *DB2ProtectionGroupParams `json:"db2Params,omitempty"`
+
+	// Specifies the parameters to create Oracle Protection Group.
+	OracleParams *OracleProtectionGroupParams `json:"oracleParams,omitempty"`
+
+	// Specifies parameters related to the SAP HANA Protection job.
+	SapHanaParams *SapHanaProtectionGroupParams `json:"sapHanaParams,omitempty"`
+
 	PhysicalParams *PhysicalProtectionGroupParams `json:"physicalParams,omitempty"`
 
 	// Specifies the parameters specific to MSSQL Protection Group.
@@ -30416,9 +32375,12 @@ const (
 // Constants associated with the ProtectionGroupResponse.Environment property.
 // Specifies the environment of the Protection Group.
 const (
+	ProtectionGroupResponse_Environment_Kdb2 = "kDB2"
 	ProtectionGroupResponse_Environment_Kkubernetes = "kKubernetes"
-	ProtectionGroupResponse_Environment_Kphysical   = "kPhysical"
-	ProtectionGroupResponse_Environment_Ksql        = "kSQL"
+	ProtectionGroupResponse_Environment_Koracle = "kOracle"
+	ProtectionGroupResponse_Environment_Kphysical = "kPhysical"
+	ProtectionGroupResponse_Environment_Ksaphana = "kSAPHANA"
+	ProtectionGroupResponse_Environment_Ksql = "kSQL"
 )
 
 // UnmarshalProtectionGroupResponse unmarshals an instance of ProtectionGroupResponse from the specified map of raw messages.
@@ -30552,6 +32514,21 @@ func UnmarshalProtectionGroupResponse(m map[string]json.RawMessage, result inter
 	err = core.UnmarshalModel(m, "advancedConfigs", &obj.AdvancedConfigs, UnmarshalKeyValuePair)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "advancedConfigs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "db2Params", &obj.Db2Params, UnmarshalDB2ProtectionGroupParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "db2Params-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleParams", &obj.OracleParams, UnmarshalOracleProtectionGroupParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "sapHanaParams", &obj.SapHanaParams, UnmarshalSapHanaProtectionGroupParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sapHanaParams-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalModel(m, "physicalParams", &obj.PhysicalParams, UnmarshalPhysicalProtectionGroupParams)
@@ -31936,7 +33913,10 @@ func UnmarshalQuiesceRule(m map[string]json.RawMessage, result interface{}) (err
 	return
 }
 
-// RecoverClusterScopedResourcesParams : Specifies the parameters from where the cluster scoped resources would be recovered.
+// RecoverClusterScopedResourcesParams : Specifies the parameters from where the cluster scoped resources would be recovered. Use the snapshot meta-info API
+// to fetch the resources present in the snapshot and pass the entries exactly as returned. Only the selectedResources
+// field of includedClusterScopedResources and excludedClusterScopedResources should be populated. If neither is
+// specified, all cluster scoped resources present in the snapshot are recovered. The two lists are mutually exclusive.
 type RecoverClusterScopedResourcesParams struct {
 	// Specifies the parameters to in/exclude objects (e.g.: volumes). An object satisfying any of these criteria will be
 	// included by this filter.
@@ -31966,6 +33946,125 @@ func UnmarshalRecoverClusterScopedResourcesParams(m map[string]json.RawMessage, 
 	err = core.UnmarshalPrimitive(m, "snapshotId", &obj.SnapshotID)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "snapshotId-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+
+// RecoverDB2Params : Specifies the parameters to recover DB2 objects.
+type RecoverDB2Params struct {
+	// Specifies the maximum number of concurrent IO Streams that will be created to exchange data with the cluster. If not
+	// specified, the default value is taken as 1.
+	Concurrency *int64 `json:"concurrency,omitempty"`
+
+	// Specifies the maximum number of view mounts per host. If not specified, the default value is taken as 1.
+	Mounts *int64 `json:"mounts,omitempty"`
+
+	// Specifies the parameter whether the recovery should be performed to a new or an existing Source Target.
+	RecoverToNewSource *bool `json:"recoverToNewSource" validate:"required"`
+
+	// Specifies the map of custom arguments to be supplied to the restore job script.
+	RecoveryJobArguments []KeyValuePair `json:"recoveryJobArguments,omitempty"`
+
+	// Specifies the target object parameters to recover DB2.
+	RecoveryTargetConfig *RecoverDB2TargetConfig `json:"recoveryTargetConfig,omitempty"`
+
+	// Roll forward the database after the recovery is complete. Enabled by default.
+	RollforwardDatabase *bool `json:"rollforwardDatabase,omitempty"`
+
+	// Specifies the local snapshot ids and other details of the objects to be recovered.
+	Snapshots []RecoverUdaSnapshotParams `json:"snapshots" validate:"required"`
+
+	// This field will hold the warnings in cases where the job status is SucceededWithWarnings.
+	Warnings []string `json:"warnings,omitempty"`
+}
+
+// NewRecoverDB2Params : Instantiate RecoverDB2Params (Generic Model Constructor)
+func (*BackupRecoveryV1) NewRecoverDB2Params(recoverToNewSource bool, snapshots []RecoverUdaSnapshotParams) (_model *RecoverDB2Params, err error) {
+	_model = &RecoverDB2Params{
+		RecoverToNewSource: core.BoolPtr(recoverToNewSource),
+		Snapshots: snapshots,
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalRecoverDB2Params unmarshals an instance of RecoverDB2Params from the specified map of raw messages.
+func UnmarshalRecoverDB2Params(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverDB2Params)
+	err = core.UnmarshalPrimitive(m, "concurrency", &obj.Concurrency)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "concurrency-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "mounts", &obj.Mounts)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "mounts-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoverToNewSource", &obj.RecoverToNewSource)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverToNewSource-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "recoveryJobArguments", &obj.RecoveryJobArguments, UnmarshalKeyValuePair)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoveryJobArguments-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "recoveryTargetConfig", &obj.RecoveryTargetConfig, UnmarshalRecoverDB2TargetConfig)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoveryTargetConfig-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "rollforwardDatabase", &obj.RollforwardDatabase)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "rollforwardDatabase-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "snapshots", &obj.Snapshots, UnmarshalRecoverUdaSnapshotParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "snapshots-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "warnings", &obj.Warnings)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "warnings-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverDB2TargetConfig : Specifies the target object parameters to recover DB2.
+type RecoverDB2TargetConfig struct {
+	// Specifies the object identifier to perform recovery.
+	Source *RecoveryObjectIdentifier `json:"source" validate:"required"`
+}
+
+// NewRecoverDB2TargetConfig : Instantiate RecoverDB2TargetConfig (Generic Model Constructor)
+func (*BackupRecoveryV1) NewRecoverDB2TargetConfig(source *RecoveryObjectIdentifier) (_model *RecoverDB2TargetConfig, err error) {
+	_model = &RecoverDB2TargetConfig{
+		Source: source,
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalRecoverDB2TargetConfig unmarshals an instance of RecoverDB2TargetConfig from the specified map of raw messages.
+func UnmarshalRecoverDB2TargetConfig(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverDB2TargetConfig)
+	err = core.UnmarshalModel(m, "source", &obj.Source, UnmarshalRecoveryObjectIdentifier)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "source-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -32075,7 +34174,10 @@ type RecoverKubernetesNamespaceParamsKubernetesTargetParams struct {
 	// Specifies whether to preserve mac address for restored vm. Default is false.
 	PreserveMacAddress *bool `json:"preserveMacAddress,omitempty"`
 
-	// Specifies the parameters from where the cluster scoped resources would be recovered.
+	// Specifies the parameters from where the cluster scoped resources would be recovered. Use the snapshot meta-info API
+	// to fetch the resources present in the snapshot and pass the entries exactly as returned. Only the selectedResources
+	// field of includedClusterScopedResources and excludedClusterScopedResources should be populated. If neither is
+	// specified, all cluster scoped resources present in the snapshot are recovered. The two lists are mutually exclusive.
 	RecoverClusterScopedResources *RecoverClusterScopedResourcesParams `json:"recoverClusterScopedResources,omitempty"`
 
 	// Specifies the Protection Group Runs params to recover. All the VM's that are successfully backed up by specified
@@ -32377,6 +34479,516 @@ func UnmarshalRecoverKubernetesParamsRecoverNamespaceParams(m map[string]json.Ra
 	err = core.UnmarshalModel(m, "vlanConfig", &obj.VlanConfig, UnmarshalRecoverKubernetesNamespaceParamsVlanConfig)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "vlanConfig-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverOracleAppNewSourceConfig : Specifies the new destination Source configuration where the databases will be recovered.
+type RecoverOracleAppNewSourceConfig struct {
+	// Specifies the object identifier to perform recovery.
+	Host *RecoveryObjectIdentifier `json:"host" validate:"required"`
+
+	// Specifies a common parameters used when restoring back to original or new source.
+	RecoverDatabaseParams *CommonOracleAppSourceConfig `json:"recoverDatabaseParams,omitempty"`
+
+	// Specifies a common parameters used when restoring back to original or new source.
+	RecoverViewParams *CommonOracleAppSourceConfig `json:"recoverViewParams,omitempty"`
+
+	// Specifies if recovery target is a database or a view.
+	RecoveryTarget *string `json:"recoveryTarget,omitempty"`
+}
+
+// Constants associated with the RecoverOracleAppNewSourceConfig.RecoveryTarget property.
+// Specifies if recovery target is a database or a view.
+const (
+	RecoverOracleAppNewSourceConfig_RecoveryTarget_Recoverdatabase = "RecoverDatabase"
+	RecoverOracleAppNewSourceConfig_RecoveryTarget_Recoverview = "RecoverView"
+)
+
+// NewRecoverOracleAppNewSourceConfig : Instantiate RecoverOracleAppNewSourceConfig (Generic Model Constructor)
+func (*BackupRecoveryV1) NewRecoverOracleAppNewSourceConfig(host *RecoveryObjectIdentifier) (_model *RecoverOracleAppNewSourceConfig, err error) {
+	_model = &RecoverOracleAppNewSourceConfig{
+		Host: host,
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalRecoverOracleAppNewSourceConfig unmarshals an instance of RecoverOracleAppNewSourceConfig from the specified map of raw messages.
+func UnmarshalRecoverOracleAppNewSourceConfig(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverOracleAppNewSourceConfig)
+	err = core.UnmarshalModel(m, "host", &obj.Host, UnmarshalRecoveryObjectIdentifier)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "host-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "recoverDatabaseParams", &obj.RecoverDatabaseParams, UnmarshalCommonOracleAppSourceConfig)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverDatabaseParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "recoverViewParams", &obj.RecoverViewParams, UnmarshalCommonOracleAppSourceConfig)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverViewParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoveryTarget", &obj.RecoveryTarget)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoveryTarget-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverOracleAppParams : Specifies the parameters to recover Oracle databases.
+type RecoverOracleAppParams struct {
+	// Specifies the snapshot parameters to recover Oracle databases.
+	OracleTargetParams *CommonRecoverOracleAppTargetParams `json:"oracleTargetParams,omitempty"`
+
+	// Specifies the environment of the recovery target. The corresponding params below must be filled out.
+	TargetEnvironment *string `json:"targetEnvironment" validate:"required"`
+
+	// Specifies the VLAN configuration for Recovery.
+	VlanConfig *RecoveryVlanConfig `json:"vlanConfig,omitempty"`
+}
+
+// Constants associated with the RecoverOracleAppParams.TargetEnvironment property.
+// Specifies the environment of the recovery target. The corresponding params below must be filled out.
+const (
+	RecoverOracleAppParams_TargetEnvironment_Koracle = "kOracle"
+)
+
+// NewRecoverOracleAppParams : Instantiate RecoverOracleAppParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewRecoverOracleAppParams(targetEnvironment string) (_model *RecoverOracleAppParams, err error) {
+	_model = &RecoverOracleAppParams{
+		TargetEnvironment: core.StringPtr(targetEnvironment),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalRecoverOracleAppParams unmarshals an instance of RecoverOracleAppParams from the specified map of raw messages.
+func UnmarshalRecoverOracleAppParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverOracleAppParams)
+	err = core.UnmarshalModel(m, "oracleTargetParams", &obj.OracleTargetParams, UnmarshalCommonRecoverOracleAppTargetParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleTargetParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "targetEnvironment", &obj.TargetEnvironment)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "targetEnvironment-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "vlanConfig", &obj.VlanConfig, UnmarshalRecoveryVlanConfig)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "vlanConfig-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverOracleDbSnapshotParams : Specifies the snapshot parameters to recover Oracle databases.
+type RecoverOracleDbSnapshotParams struct {
+	// Specifies the snapshot id.
+	SnapshotID *string `json:"snapshotId" validate:"required"`
+
+	// Specifies the timestamp (in microseconds. from epoch) for recovering to a point-in-time in the past.
+	PointInTimeUsecs *int64 `json:"pointInTimeUsecs,omitempty"`
+
+	// Specifies the protection group id of the object snapshot.
+	ProtectionGroupID *string `json:"protectionGroupId,omitempty"`
+
+	// Specifies the protection group name of the object snapshot.
+	ProtectionGroupName *string `json:"protectionGroupName,omitempty"`
+
+	// Specifies the time when the snapshot is created in Unix timestamp epoch in microseconds.
+	SnapshotCreationTimeUsecs *int64 `json:"snapshotCreationTimeUsecs,omitempty"`
+
+	// Specifies the information about the object for which the snapshot is taken.
+	ObjectInfo *CommonRecoverObjectSnapshotParamsObjectInfo `json:"objectInfo,omitempty"`
+
+	// Specifies the snapshot target type.
+	SnapshotTargetType *string `json:"snapshotTargetType,omitempty"`
+
+	// Specifies the archival target information if the snapshot is an archival snapshot.
+	ArchivalTargetInfo *CommonRecoverObjectSnapshotParamsArchivalTargetInfo `json:"archivalTargetInfo,omitempty"`
+
+	// Progress monitor task id for Recovery of VM.
+	ProgressTaskID *string `json:"progressTaskId,omitempty"`
+
+	// Specifies that user wants to perform standby restore if it is enabled for this object.
+	RecoverFromStandby *bool `json:"recoverFromStandby,omitempty"`
+
+	// Status of the Recovery. 'Running' indicates that the Recovery is still running. 'Canceled' indicates that the
+	// Recovery has been cancelled. 'Canceling' indicates that the Recovery is in the process of being cancelled. 'Failed'
+	// indicates that the Recovery has failed. 'Succeeded' indicates that the Recovery has finished successfully.
+	// 'SucceededWithWarning' indicates that the Recovery finished successfully, but there were some warning messages.
+	// 'Skipped' indicates that the Recovery task was skipped.
+	Status *string `json:"status,omitempty"`
+
+	// Specifies the start time of the Recovery in Unix timestamp epoch in microseconds.
+	StartTimeUsecs *int64 `json:"startTimeUsecs,omitempty"`
+
+	// Specifies the end time of the Recovery in Unix timestamp epoch in microseconds. This field will be populated only
+	// after Recovery is finished.
+	EndTimeUsecs *int64 `json:"endTimeUsecs,omitempty"`
+
+	// Specify error messages about the object.
+	Messages []string `json:"messages,omitempty"`
+
+	// Specify the total bytes restored.
+	BytesRestored *int64 `json:"bytesRestored,omitempty"`
+
+	// Specifies the info about instant recovery. This is only applicable for RecoverOracle.
+	InstantRecoveryInfo *RecoverOracleDbSnapshotParamsInstantRecoveryInfo `json:"instantRecoveryInfo,omitempty"`
+}
+
+// Constants associated with the RecoverOracleDbSnapshotParams.SnapshotTargetType property.
+// Specifies the snapshot target type.
+const (
+	RecoverOracleDbSnapshotParams_SnapshotTargetType_Archival = "Archival"
+	RecoverOracleDbSnapshotParams_SnapshotTargetType_Local = "Local"
+	RecoverOracleDbSnapshotParams_SnapshotTargetType_Remote = "Remote"
+	RecoverOracleDbSnapshotParams_SnapshotTargetType_Rpaasarchival = "RpaasArchival"
+	RecoverOracleDbSnapshotParams_SnapshotTargetType_Storagearraysnapshot = "StorageArraySnapshot"
+)
+
+// Constants associated with the RecoverOracleDbSnapshotParams.Status property.
+// Status of the Recovery. 'Running' indicates that the Recovery is still running. 'Canceled' indicates that the
+// Recovery has been cancelled. 'Canceling' indicates that the Recovery is in the process of being cancelled. 'Failed'
+// indicates that the Recovery has failed. 'Succeeded' indicates that the Recovery has finished successfully.
+// 'SucceededWithWarning' indicates that the Recovery finished successfully, but there were some warning messages.
+// 'Skipped' indicates that the Recovery task was skipped.
+const (
+	RecoverOracleDbSnapshotParams_Status_Accepted = "Accepted"
+	RecoverOracleDbSnapshotParams_Status_Canceled = "Canceled"
+	RecoverOracleDbSnapshotParams_Status_Canceling = "Canceling"
+	RecoverOracleDbSnapshotParams_Status_Failed = "Failed"
+	RecoverOracleDbSnapshotParams_Status_Finalizing = "Finalizing"
+	RecoverOracleDbSnapshotParams_Status_Legalhold = "LegalHold"
+	RecoverOracleDbSnapshotParams_Status_Missed = "Missed"
+	RecoverOracleDbSnapshotParams_Status_Onhold = "OnHold"
+	RecoverOracleDbSnapshotParams_Status_Running = "Running"
+	RecoverOracleDbSnapshotParams_Status_Skipped = "Skipped"
+	RecoverOracleDbSnapshotParams_Status_Succeeded = "Succeeded"
+	RecoverOracleDbSnapshotParams_Status_Succeededwithwarning = "SucceededWithWarning"
+)
+
+// NewRecoverOracleDbSnapshotParams : Instantiate RecoverOracleDbSnapshotParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewRecoverOracleDbSnapshotParams(snapshotID string) (_model *RecoverOracleDbSnapshotParams, err error) {
+	_model = &RecoverOracleDbSnapshotParams{
+		SnapshotID: core.StringPtr(snapshotID),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalRecoverOracleDbSnapshotParams unmarshals an instance of RecoverOracleDbSnapshotParams from the specified map of raw messages.
+func UnmarshalRecoverOracleDbSnapshotParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverOracleDbSnapshotParams)
+	err = core.UnmarshalPrimitive(m, "snapshotId", &obj.SnapshotID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "snapshotId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "pointInTimeUsecs", &obj.PointInTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "pointInTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "protectionGroupId", &obj.ProtectionGroupID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "protectionGroupId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "protectionGroupName", &obj.ProtectionGroupName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "protectionGroupName-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "snapshotCreationTimeUsecs", &obj.SnapshotCreationTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "snapshotCreationTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "objectInfo", &obj.ObjectInfo, UnmarshalCommonRecoverObjectSnapshotParamsObjectInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "objectInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "snapshotTargetType", &obj.SnapshotTargetType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "snapshotTargetType-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "archivalTargetInfo", &obj.ArchivalTargetInfo, UnmarshalCommonRecoverObjectSnapshotParamsArchivalTargetInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "archivalTargetInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "progressTaskId", &obj.ProgressTaskID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "progressTaskId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoverFromStandby", &obj.RecoverFromStandby)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverFromStandby-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "status", &obj.Status)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "status-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "startTimeUsecs", &obj.StartTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "startTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "endTimeUsecs", &obj.EndTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "endTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "messages", &obj.Messages)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "messages-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "bytesRestored", &obj.BytesRestored)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "bytesRestored-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "instantRecoveryInfo", &obj.InstantRecoveryInfo, UnmarshalRecoverOracleDbSnapshotParamsInstantRecoveryInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "instantRecoveryInfo-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverOracleDbSnapshotParamsInstantRecoveryInfo : Specifies the info about instant recovery. This is only applicable for RecoverOracle.
+type RecoverOracleDbSnapshotParamsInstantRecoveryInfo struct {
+	// Specifies the end time in Unix timestamp epoch in microseconds.
+	EndTimeUsecs *int64 `json:"endTimeUsecs,omitempty"`
+
+	// Specifies the progress monitor id.
+	ProgressTaskID *string `json:"progressTaskId,omitempty"`
+
+	// Specifies the start time in Unix timestamp epoch in microseconds.
+	StartTimeUsecs *int64 `json:"startTimeUsecs,omitempty"`
+
+	// Specifies the status of the recovery.
+	Status *string `json:"status,omitempty"`
+}
+
+// Constants associated with the RecoverOracleDbSnapshotParamsInstantRecoveryInfo.Status property.
+// Specifies the status of the recovery.
+const (
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Accepted = "Accepted"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Canceled = "Canceled"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Canceling = "Canceling"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Failed = "Failed"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Finalizing = "Finalizing"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Legalhold = "LegalHold"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Missed = "Missed"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Onhold = "OnHold"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Running = "Running"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Skipped = "Skipped"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Succeeded = "Succeeded"
+	RecoverOracleDbSnapshotParamsInstantRecoveryInfo_Status_Succeededwithwarning = "SucceededWithWarning"
+)
+
+// UnmarshalRecoverOracleDbSnapshotParamsInstantRecoveryInfo unmarshals an instance of RecoverOracleDbSnapshotParamsInstantRecoveryInfo from the specified map of raw messages.
+func UnmarshalRecoverOracleDbSnapshotParamsInstantRecoveryInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverOracleDbSnapshotParamsInstantRecoveryInfo)
+	err = core.UnmarshalPrimitive(m, "endTimeUsecs", &obj.EndTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "endTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "progressTaskId", &obj.ProgressTaskID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "progressTaskId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "startTimeUsecs", &obj.StartTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "startTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "status", &obj.Status)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "status-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverOracleGranularRestoreInfo : Specifies information about list of objects (PDBs) to restore.
+type RecoverOracleGranularRestoreInfo struct {
+	// Specifies type of granular restore.
+	GranularityType *string `json:"granularityType,omitempty"`
+
+	// Specifies information about the list of pdbs to be restored.
+	PdbRestoreParams *RecoverOracleGranularRestoreInfoPdbRestoreParams `json:"pdbRestoreParams,omitempty"`
+}
+
+// Constants associated with the RecoverOracleGranularRestoreInfo.GranularityType property.
+// Specifies type of granular restore.
+const (
+	RecoverOracleGranularRestoreInfo_GranularityType_Kpdb = "kPDB"
+)
+
+// UnmarshalRecoverOracleGranularRestoreInfo unmarshals an instance of RecoverOracleGranularRestoreInfo from the specified map of raw messages.
+func UnmarshalRecoverOracleGranularRestoreInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverOracleGranularRestoreInfo)
+	err = core.UnmarshalPrimitive(m, "granularityType", &obj.GranularityType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "granularityType-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "pdbRestoreParams", &obj.PdbRestoreParams, UnmarshalRecoverOracleGranularRestoreInfoPdbRestoreParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "pdbRestoreParams-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverOracleGranularRestoreInfoPdbRestoreParams : Specifies information about the list of pdbs to be restored.
+type RecoverOracleGranularRestoreInfoPdbRestoreParams struct {
+	// Specifies if the PDB should be ignored if a PDB already exists with same name.
+	DropDuplicatePDB *bool `json:"dropDuplicatePDB,omitempty"`
+
+	// Specifies whether to restore or skip the provided PDBs list.
+	IncludeInRestore *bool `json:"includeInRestore,omitempty"`
+
+	// Specifies list of PDB objects to restore.
+	PdbObjects []OraclePdbObjectInfo `json:"pdbObjects,omitempty"`
+
+	// Specifies the new PDB name mapping to existing PDBs.
+	RenamePdbMap []KeyValuePair `json:"renamePdbMap,omitempty"`
+
+	// Specifies if pdbs should be restored to an existing CDB.
+	RestoreToExistingCdb *bool `json:"restoreToExistingCdb,omitempty"`
+
+	// Specifies the keystore password of the source CDB.
+	SourceCdbKeystorePassword *string `json:"sourceCdbKeystorePassword,omitempty"`
+
+	// Specifies the keystore password of the target CDB.
+	TargetCdbKeystorePassword *string `json:"targetCdbKeystorePassword,omitempty"`
+}
+
+// UnmarshalRecoverOracleGranularRestoreInfoPdbRestoreParams unmarshals an instance of RecoverOracleGranularRestoreInfoPdbRestoreParams from the specified map of raw messages.
+func UnmarshalRecoverOracleGranularRestoreInfoPdbRestoreParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverOracleGranularRestoreInfoPdbRestoreParams)
+	err = core.UnmarshalPrimitive(m, "dropDuplicatePDB", &obj.DropDuplicatePDB)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "dropDuplicatePDB-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "includeInRestore", &obj.IncludeInRestore)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "includeInRestore-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "pdbObjects", &obj.PdbObjects, UnmarshalOraclePdbObjectInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "pdbObjects-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "renamePdbMap", &obj.RenamePdbMap, UnmarshalKeyValuePair)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "renamePdbMap-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "restoreToExistingCdb", &obj.RestoreToExistingCdb)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "restoreToExistingCdb-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "sourceCdbKeystorePassword", &obj.SourceCdbKeystorePassword)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceCdbKeystorePassword-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "targetCdbKeystorePassword", &obj.TargetCdbKeystorePassword)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "targetCdbKeystorePassword-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverOracleParams : Specifies the recovery options specific to oracle environment.
+type RecoverOracleParams struct {
+	// Specifies the list of parameters for list of objects to be recovered.
+	Objects []RecoverOracleDbSnapshotParams `json:"objects" validate:"required"`
+
+	// Specifies the parameters to recover Oracle databases.
+	RecoverAppParams *RecoverOracleAppParams `json:"recoverAppParams,omitempty"`
+
+	// Specifies the type of recover action to be performed.
+	RecoveryAction *string `json:"recoveryAction" validate:"required"`
+}
+
+// Constants associated with the RecoverOracleParams.RecoveryAction property.
+// Specifies the type of recover action to be performed.
+const (
+	RecoverOracleParams_RecoveryAction_Cloneappview = "CloneAppView"
+	RecoverOracleParams_RecoveryAction_Recoverapps = "RecoverApps"
+)
+
+// NewRecoverOracleParams : Instantiate RecoverOracleParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewRecoverOracleParams(objects []RecoverOracleDbSnapshotParams, recoveryAction string) (_model *RecoverOracleParams, err error) {
+	_model = &RecoverOracleParams{
+		Objects: objects,
+		RecoveryAction: core.StringPtr(recoveryAction),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalRecoverOracleParams unmarshals an instance of RecoverOracleParams from the specified map of raw messages.
+func UnmarshalRecoverOracleParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverOracleParams)
+	err = core.UnmarshalModel(m, "objects", &obj.Objects, UnmarshalRecoverOracleDbSnapshotParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "objects-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "recoverAppParams", &obj.RecoverAppParams, UnmarshalRecoverOracleAppParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverAppParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoveryAction", &obj.RecoveryAction)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoveryAction-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -32899,6 +35511,70 @@ func UnmarshalRecoverProtectionGroupRunParams(m map[string]json.RawMessage, resu
 	err = core.UnmarshalPrimitive(m, "protectionGroupRunId", &obj.ProtectionGroupRunID)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "protectionGroupRunId-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverSapHanaParams : Specifies the parameters to recover SAP HANA objects.
+type RecoverSapHanaParams struct {
+	// Specifies the maximum number of concurrent IO Streams that will be created to exchange data with the cluster. If not
+	// specified, the default value is taken as 1.
+	Concurrency *int64 `json:"concurrency,omitempty"`
+
+	// Specifies the 'Source Registration ID' of the source where the objects are to be recovered. If this is not
+	// specified, the recovery job will recover to the original location.
+	RecoverTo *int64 `json:"recoverTo,omitempty"`
+
+	// Specifies the local snapshot ids and other details of the objects to be recovered.
+	Snapshots []RecoverUdaSnapshotParams `json:"snapshots" validate:"required"`
+
+	// Start the database after the recovery is complete.
+	StartDatabase *bool `json:"startDatabase,omitempty"`
+
+	// This field will hold the warnings in cases where the job status is SucceededWithWarnings.
+	Warnings []string `json:"warnings,omitempty"`
+}
+
+// NewRecoverSapHanaParams : Instantiate RecoverSapHanaParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewRecoverSapHanaParams(snapshots []RecoverUdaSnapshotParams) (_model *RecoverSapHanaParams, err error) {
+	_model = &RecoverSapHanaParams{
+		Snapshots: snapshots,
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalRecoverSapHanaParams unmarshals an instance of RecoverSapHanaParams from the specified map of raw messages.
+func UnmarshalRecoverSapHanaParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverSapHanaParams)
+	err = core.UnmarshalPrimitive(m, "concurrency", &obj.Concurrency)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "concurrency-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoverTo", &obj.RecoverTo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverTo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "snapshots", &obj.Snapshots, UnmarshalRecoverUdaSnapshotParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "snapshots-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "startDatabase", &obj.StartDatabase)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "startDatabase-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "warnings", &obj.Warnings)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "warnings-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -33534,6 +36210,235 @@ func UnmarshalRecoverTarget(m map[string]json.RawMessage, result interface{}) (e
 	return
 }
 
+// RecoverUdaObjectParams : Specifies details of objects to be recovered.
+type RecoverUdaObjectParams struct {
+	// Specifies the ID of the object.
+	ObjectID *int64 `json:"objectId,omitempty"`
+
+	// Specifies the fully qualified name of the object to be restored.
+	ObjectName *string `json:"objectName,omitempty"`
+
+	// Set to true to overwrite an existing object at the destination. If set to false, and the same object exists at the
+	// destination, then recovery will fail for that object.
+	Overwrite *bool `json:"overwrite,omitempty"`
+
+	// Specifies the new name to which the object should be renamed to after the recovery.
+	RenameTo *string `json:"renameTo,omitempty"`
+}
+
+// UnmarshalRecoverUdaObjectParams unmarshals an instance of RecoverUdaObjectParams from the specified map of raw messages.
+func UnmarshalRecoverUdaObjectParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverUdaObjectParams)
+	err = core.UnmarshalPrimitive(m, "objectId", &obj.ObjectID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "objectId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "objectName", &obj.ObjectName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "objectName-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "overwrite", &obj.Overwrite)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "overwrite-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "renameTo", &obj.RenameTo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "renameTo-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RecoverUdaSnapshotParams : Specifies the snapshot parameters for a protected Universal Data Adapter object.
+type RecoverUdaSnapshotParams struct {
+	// Specifies the snapshot id.
+	SnapshotID *string `json:"snapshotId" validate:"required"`
+
+	// Specifies the timestamp (in microseconds. from epoch) for recovering to a point-in-time in the past.
+	PointInTimeUsecs *int64 `json:"pointInTimeUsecs,omitempty"`
+
+	// Specifies the protection group id of the object snapshot.
+	ProtectionGroupID *string `json:"protectionGroupId,omitempty"`
+
+	// Specifies the protection group name of the object snapshot.
+	ProtectionGroupName *string `json:"protectionGroupName,omitempty"`
+
+	// Specifies the time when the snapshot is created in Unix timestamp epoch in microseconds.
+	SnapshotCreationTimeUsecs *int64 `json:"snapshotCreationTimeUsecs,omitempty"`
+
+	// Specifies the information about the object for which the snapshot is taken.
+	ObjectInfo *CommonRecoverObjectSnapshotParamsObjectInfo `json:"objectInfo,omitempty"`
+
+	// Specifies the snapshot target type.
+	SnapshotTargetType *string `json:"snapshotTargetType,omitempty"`
+
+	// Specifies the archival target information if the snapshot is an archival snapshot.
+	ArchivalTargetInfo *CommonRecoverObjectSnapshotParamsArchivalTargetInfo `json:"archivalTargetInfo,omitempty"`
+
+	// Progress monitor task id for Recovery of VM.
+	ProgressTaskID *string `json:"progressTaskId,omitempty"`
+
+	// Specifies that user wants to perform standby restore if it is enabled for this object.
+	RecoverFromStandby *bool `json:"recoverFromStandby,omitempty"`
+
+	// Status of the Recovery. 'Running' indicates that the Recovery is still running. 'Canceled' indicates that the
+	// Recovery has been cancelled. 'Canceling' indicates that the Recovery is in the process of being cancelled. 'Failed'
+	// indicates that the Recovery has failed. 'Succeeded' indicates that the Recovery has finished successfully.
+	// 'SucceededWithWarning' indicates that the Recovery finished successfully, but there were some warning messages.
+	// 'Skipped' indicates that the Recovery task was skipped.
+	Status *string `json:"status,omitempty"`
+
+	// Specifies the start time of the Recovery in Unix timestamp epoch in microseconds.
+	StartTimeUsecs *int64 `json:"startTimeUsecs,omitempty"`
+
+	// Specifies the end time of the Recovery in Unix timestamp epoch in microseconds. This field will be populated only
+	// after Recovery is finished.
+	EndTimeUsecs *int64 `json:"endTimeUsecs,omitempty"`
+
+	// Specify error messages about the object.
+	Messages []string `json:"messages,omitempty"`
+
+	// Specify the total bytes restored.
+	BytesRestored *int64 `json:"bytesRestored,omitempty"`
+
+	// Specifies the local snapshot ids and other details of the objects to be recovered.
+	Objects []RecoverUdaObjectParams `json:"objects,omitempty"`
+}
+
+// Constants associated with the RecoverUdaSnapshotParams.SnapshotTargetType property.
+// Specifies the snapshot target type.
+const (
+	RecoverUdaSnapshotParams_SnapshotTargetType_Archival = "Archival"
+	RecoverUdaSnapshotParams_SnapshotTargetType_Local = "Local"
+	RecoverUdaSnapshotParams_SnapshotTargetType_Remote = "Remote"
+	RecoverUdaSnapshotParams_SnapshotTargetType_Rpaasarchival = "RpaasArchival"
+	RecoverUdaSnapshotParams_SnapshotTargetType_Storagearraysnapshot = "StorageArraySnapshot"
+)
+
+// Constants associated with the RecoverUdaSnapshotParams.Status property.
+// Status of the Recovery. 'Running' indicates that the Recovery is still running. 'Canceled' indicates that the
+// Recovery has been cancelled. 'Canceling' indicates that the Recovery is in the process of being cancelled. 'Failed'
+// indicates that the Recovery has failed. 'Succeeded' indicates that the Recovery has finished successfully.
+// 'SucceededWithWarning' indicates that the Recovery finished successfully, but there were some warning messages.
+// 'Skipped' indicates that the Recovery task was skipped.
+const (
+	RecoverUdaSnapshotParams_Status_Accepted = "Accepted"
+	RecoverUdaSnapshotParams_Status_Canceled = "Canceled"
+	RecoverUdaSnapshotParams_Status_Canceling = "Canceling"
+	RecoverUdaSnapshotParams_Status_Failed = "Failed"
+	RecoverUdaSnapshotParams_Status_Finalizing = "Finalizing"
+	RecoverUdaSnapshotParams_Status_Legalhold = "LegalHold"
+	RecoverUdaSnapshotParams_Status_Missed = "Missed"
+	RecoverUdaSnapshotParams_Status_Onhold = "OnHold"
+	RecoverUdaSnapshotParams_Status_Running = "Running"
+	RecoverUdaSnapshotParams_Status_Skipped = "Skipped"
+	RecoverUdaSnapshotParams_Status_Succeeded = "Succeeded"
+	RecoverUdaSnapshotParams_Status_Succeededwithwarning = "SucceededWithWarning"
+)
+
+// NewRecoverUdaSnapshotParams : Instantiate RecoverUdaSnapshotParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewRecoverUdaSnapshotParams(snapshotID string) (_model *RecoverUdaSnapshotParams, err error) {
+	_model = &RecoverUdaSnapshotParams{
+		SnapshotID: core.StringPtr(snapshotID),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalRecoverUdaSnapshotParams unmarshals an instance of RecoverUdaSnapshotParams from the specified map of raw messages.
+func UnmarshalRecoverUdaSnapshotParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RecoverUdaSnapshotParams)
+	err = core.UnmarshalPrimitive(m, "snapshotId", &obj.SnapshotID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "snapshotId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "pointInTimeUsecs", &obj.PointInTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "pointInTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "protectionGroupId", &obj.ProtectionGroupID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "protectionGroupId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "protectionGroupName", &obj.ProtectionGroupName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "protectionGroupName-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "snapshotCreationTimeUsecs", &obj.SnapshotCreationTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "snapshotCreationTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "objectInfo", &obj.ObjectInfo, UnmarshalCommonRecoverObjectSnapshotParamsObjectInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "objectInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "snapshotTargetType", &obj.SnapshotTargetType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "snapshotTargetType-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "archivalTargetInfo", &obj.ArchivalTargetInfo, UnmarshalCommonRecoverObjectSnapshotParamsArchivalTargetInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "archivalTargetInfo-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "progressTaskId", &obj.ProgressTaskID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "progressTaskId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoverFromStandby", &obj.RecoverFromStandby)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverFromStandby-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "status", &obj.Status)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "status-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "startTimeUsecs", &obj.StartTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "startTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "endTimeUsecs", &obj.EndTimeUsecs)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "endTimeUsecs-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "messages", &obj.Messages)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "messages-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "bytesRestored", &obj.BytesRestored)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "bytesRestored-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "objects", &obj.Objects, UnmarshalRecoverUdaObjectParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "objects-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // RecoverVolumeMapping : Specifies the mapping from a source volume to a destination volume.
 type RecoverVolumeMapping struct {
 	// Specifies the guid of the source volume.
@@ -33658,6 +36563,15 @@ type Recovery struct {
 	// VMware recoveres for the migration/hot-standby use case.
 	IsMultiStageRestore *bool `json:"isMultiStageRestore,omitempty"`
 
+	// Specifies the recovery options specific to DB2 environment.
+	Db2Params *DB2Params `json:"db2Params,omitempty"`
+
+	// Specifies the recovery options specific to oracle environment.
+	OracleParams *RecoverOracleParams `json:"oracleParams,omitempty"`
+
+	// Specifies the recovery options specific to SAP HANA environment.
+	SapHanaParams *SapHanaParams `json:"sapHanaParams,omitempty"`
+
 	// Specifies the recovery options specific to Physical environment.
 	PhysicalParams *RecoverPhysicalParams `json:"physicalParams,omitempty"`
 
@@ -33692,9 +36606,12 @@ const (
 // Constants associated with the Recovery.SnapshotEnvironment property.
 // Specifies the type of snapshot environment for which the Recovery was performed.
 const (
+	Recovery_SnapshotEnvironment_Kdb2 = "kDB2"
 	Recovery_SnapshotEnvironment_Kkubernetes = "kKubernetes"
-	Recovery_SnapshotEnvironment_Kphysical   = "kPhysical"
-	Recovery_SnapshotEnvironment_Ksql        = "kSQL"
+	Recovery_SnapshotEnvironment_Koracle = "kOracle"
+	Recovery_SnapshotEnvironment_Kphysical = "kPhysical"
+	Recovery_SnapshotEnvironment_Ksaphana = "kSAPHANA"
+	Recovery_SnapshotEnvironment_Ksql = "kSQL"
 )
 
 // Constants associated with the Recovery.RecoveryAction property.
@@ -33849,6 +36766,21 @@ func UnmarshalRecovery(m map[string]json.RawMessage, result interface{}) (err er
 	err = core.UnmarshalPrimitive(m, "isMultiStageRestore", &obj.IsMultiStageRestore)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "isMultiStageRestore-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "db2Params", &obj.Db2Params, UnmarshalDB2Params)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "db2Params-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleParams", &obj.OracleParams, UnmarshalRecoverOracleParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "sapHanaParams", &obj.SapHanaParams, UnmarshalSapHanaParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sapHanaParams-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalModel(m, "physicalParams", &obj.PhysicalParams, UnmarshalRecoverPhysicalParams)
@@ -34363,6 +37295,12 @@ type RegisterProtectionSourceOptions struct {
 	// Specifies parameters to register physical server.
 	PhysicalParams *PhysicalSourceRegistrationParams `json:"physicalParams,omitempty"`
 
+	// Specifies parameters to register a DB2 source.
+	Db2Params *DB2SourceRegistrationParams `json:"db2Params,omitempty"`
+
+	// Specifies parameters to register a SAP HANA source.
+	SapHanaParams *SapHanaSourceRegistrationParams `json:"sapHanaParams,omitempty"`
+
 	// Allows users to set headers on API requests.
 	Headers map[string]string
 }
@@ -34370,9 +37308,12 @@ type RegisterProtectionSourceOptions struct {
 // Constants associated with the RegisterProtectionSourceOptions.Environment property.
 // Specifies the environment type of the Protection Source.
 const (
+	RegisterProtectionSourceOptions_Environment_Kdb2 = "kDB2"
 	RegisterProtectionSourceOptions_Environment_Kkubernetes = "kKubernetes"
-	RegisterProtectionSourceOptions_Environment_Kphysical   = "kPhysical"
-	RegisterProtectionSourceOptions_Environment_Ksql        = "kSQL"
+	RegisterProtectionSourceOptions_Environment_Koracle = "kOracle"
+	RegisterProtectionSourceOptions_Environment_Kphysical = "kPhysical"
+	RegisterProtectionSourceOptions_Environment_Ksaphana = "kSAPHANA"
+	RegisterProtectionSourceOptions_Environment_Ksql = "kSQL"
 )
 
 // NewRegisterProtectionSourceOptions : Instantiate RegisterProtectionSourceOptions
@@ -34452,6 +37393,18 @@ func (_options *RegisterProtectionSourceOptions) SetKubernetesParams(kubernetesP
 // SetPhysicalParams : Allow user to set PhysicalParams
 func (_options *RegisterProtectionSourceOptions) SetPhysicalParams(physicalParams *PhysicalSourceRegistrationParams) *RegisterProtectionSourceOptions {
 	_options.PhysicalParams = physicalParams
+	return _options
+}
+
+// SetDb2Params : Allow user to set Db2Params
+func (_options *RegisterProtectionSourceOptions) SetDb2Params(db2Params *DB2SourceRegistrationParams) *RegisterProtectionSourceOptions {
+	_options.Db2Params = db2Params
+	return _options
+}
+
+// SetSapHanaParams : Allow user to set SapHanaParams
+func (_options *RegisterProtectionSourceOptions) SetSapHanaParams(sapHanaParams *SapHanaSourceRegistrationParams) *RegisterProtectionSourceOptions {
+	_options.SapHanaParams = sapHanaParams
 	return _options
 }
 
@@ -35552,10 +38505,14 @@ type ResourceInfo struct {
 	// during recovery.
 	IsClusterScoped *bool `json:"isClusterScoped,omitempty"`
 
-	// The kind of the resource type. (Eg. VirtualMachine).
+	// The kind of the resource type. (Eg. VirtualMachine) For cluster-scoped resource selection during backup this field
+	// is ignored. During recovery it must start with an uppercase letter and contain only alphanumeric characters, and
+	// either name or kind must be specified.
 	Kind *string `json:"kind,omitempty"`
 
-	// The name of the resource. This field is ignored for resource selection during recovery.
+	// The plural lowercase Kubernetes API resource name of the resource type (Eg. clusterroles). For cluster-scoped
+	// resource selection during backup this field is required. During recovery either name or kind must be specified; pass
+	// the entries exactly as returned by the snapshot meta-info API.
 	Name *string `json:"name,omitempty"`
 
 	// Array of the instances of the resource with group, version and kind mentioned above.
@@ -35635,19 +38592,20 @@ type RestoreHookParams struct {
 	// selector: all key-value pairs must match on a pod for the hooks to be applied.
 	LabelSelector []KubernetesLabel `json:"labelSelector" validate:"required"`
 
-	// Specifies the name of the restore hook.
+	// Specifies the name of the restore hook. Generated when omitted.
 	Name *string `json:"name,omitempty"`
 
-	// Specifies the error handling policy to be applied when a post recovery hook fails. Default is 'kFail', which means
-	// restore is marked as failed.
+	// Specifies the error handling policy to be applied when a post recovery hook fails. 'kFail' marks the restore as
+	// failed and is the default behavior. 'kContinue' records a warning and continues.
 	PostHookErrorPolicy *string `json:"postHookErrorPolicy" validate:"required"`
 
 	// Specifies the list of post recovery hooks to be executed as part of the restore hook. The commands are executed
-	// inside a running container of the restored pod after the container becomes ready.
+	// inside a running container of the restored pod after the container becomes ready. At least one pre or post recovery
+	// hook is required.
 	PostRecoveryHooks []PostRecoveryHookParams `json:"postRecoveryHooks,omitempty"`
 
 	// Specifies the maximum time to wait for pre recovery hook to complete. When timeout expires, restore is marked as
-	// failed. Default: 600 seconds.
+	// failed. Valid range: 31 through 10800. Default: 600 seconds.
 	PreRecoveryHookTimeoutSecs *int64 `json:"preRecoveryHookTimeoutSecs,omitempty"`
 
 	// Specifies the list of pre recovery hooks to be executed as part of the restore hook. This specifies the init
@@ -35656,8 +38614,8 @@ type RestoreHookParams struct {
 }
 
 // Constants associated with the RestoreHookParams.PostHookErrorPolicy property.
-// Specifies the error handling policy to be applied when a post recovery hook fails. Default is 'kFail', which means
-// restore is marked as failed.
+// Specifies the error handling policy to be applied when a post recovery hook fails. 'kFail' marks the restore as
+// failed and is the default behavior. 'kContinue' records a warning and continues.
 const (
 	RestoreHookParams_PostHookErrorPolicy_Kcontinue = "kContinue"
 	RestoreHookParams_PostHookErrorPolicy_Kfail     = "kFail"
@@ -35834,6 +38792,33 @@ func UnmarshalRestoreInfo(m map[string]json.RawMessage, result interface{}) (err
 	err = core.UnmarshalPrimitive(m, "vmHadIndependentDisks", &obj.VmHadIndependentDisks)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "vmHadIndependentDisks-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// RestoreSpfileOrPfileInfo : Specifies information related to restoring Spfile/Pfile.
+type RestoreSpfileOrPfileInfo struct {
+	// Specifies the location where spfile/file will be restored. If this is empty and shouldRestoreSpfileOrPfile is true
+	// we restore at default location: $ORACLE_HOME/dbs.
+	FileLocation *string `json:"fileLocation,omitempty"`
+
+	// Specifies whether to restore spfile/pfile or skip it.
+	ShouldRestoreSpfileOrPfile *bool `json:"shouldRestoreSpfileOrPfile,omitempty"`
+}
+
+// UnmarshalRestoreSpfileOrPfileInfo unmarshals an instance of RestoreSpfileOrPfileInfo from the specified map of raw messages.
+func UnmarshalRestoreSpfileOrPfileInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(RestoreSpfileOrPfileInfo)
+	err = core.UnmarshalPrimitive(m, "fileLocation", &obj.FileLocation)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "fileLocation-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "shouldRestoreSpfileOrPfile", &obj.ShouldRestoreSpfileOrPfile)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "shouldRestoreSpfileOrPfile-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -36593,6 +39578,262 @@ func UnmarshalSalesforceAccountInfo(m map[string]json.RawMessage, result interfa
 	return
 }
 
+// SapHanaAgentParams : SapHana agent parameters.
+type SapHanaAgentParams struct {
+	// Specifies the type of agent. kJava agent type is supported only for kScript package type.
+	AgentType *string `json:"agentType" validate:"required"`
+
+	// Specifies the type of installer.
+	PackageType *string `json:"packageType" validate:"required"`
+}
+
+// Constants associated with the SapHanaAgentParams.AgentType property.
+// Specifies the type of agent. kJava agent type is supported only for kScript package type.
+const (
+	SapHanaAgentParams_AgentType_Kjava = "kJava"
+	SapHanaAgentParams_AgentType_Klegacy = "kLegacy"
+)
+
+// Constants associated with the SapHanaAgentParams.PackageType property.
+// Specifies the type of installer.
+const (
+	SapHanaAgentParams_PackageType_Krpm = "kRPM"
+	SapHanaAgentParams_PackageType_Kscript = "kScript"
+)
+
+// NewSapHanaAgentParams : Instantiate SapHanaAgentParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewSapHanaAgentParams(agentType string, packageType string) (_model *SapHanaAgentParams, err error) {
+	_model = &SapHanaAgentParams{
+		AgentType: core.StringPtr(agentType),
+		PackageType: core.StringPtr(packageType),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalSapHanaAgentParams unmarshals an instance of SapHanaAgentParams from the specified map of raw messages.
+func UnmarshalSapHanaAgentParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(SapHanaAgentParams)
+	err = core.UnmarshalPrimitive(m, "agentType", &obj.AgentType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "agentType-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "packageType", &obj.PackageType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "packageType-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// SapHanaParams : Specifies the recovery options specific to SAP HANA environment.
+type SapHanaParams struct {
+	// Specifies the parameters to recover SAP HANA objects.
+	RecoverSapHanaParams *RecoverSapHanaParams `json:"recoverSapHanaParams" validate:"required"`
+
+	// Specifies the type of recover action to be performed.
+	RecoveryAction *string `json:"recoveryAction" validate:"required"`
+}
+
+// Constants associated with the SapHanaParams.RecoveryAction property.
+// Specifies the type of recover action to be performed.
+const (
+	SapHanaParams_RecoveryAction_Recoverobjects = "RecoverObjects"
+)
+
+// NewSapHanaParams : Instantiate SapHanaParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewSapHanaParams(recoverSapHanaParams *RecoverSapHanaParams, recoveryAction string) (_model *SapHanaParams, err error) {
+	_model = &SapHanaParams{
+		RecoverSapHanaParams: recoverSapHanaParams,
+		RecoveryAction: core.StringPtr(recoveryAction),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalSapHanaParams unmarshals an instance of SapHanaParams from the specified map of raw messages.
+func UnmarshalSapHanaParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(SapHanaParams)
+	err = core.UnmarshalModel(m, "recoverSapHanaParams", &obj.RecoverSapHanaParams, UnmarshalRecoverSapHanaParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoverSapHanaParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "recoveryAction", &obj.RecoveryAction)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "recoveryAction-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// SapHanaProtectionGroupParams : Specifies parameters related to the SAP HANA Protection job.
+type SapHanaProtectionGroupParams struct {
+	// Specifies the maximum number of concurrent IO Streams that will be created to exchange data with the cluster. If not
+	// specified, the default value is taken as 1.
+	Concurrency *int64 `json:"concurrency,omitempty"`
+
+	// Specifies the incremental backup delta (incremental/differential).
+	Delta *string `json:"delta" validate:"required"`
+
+	// Specifies the objects to be excluded in the Protection Group.
+	ExcludeObjectIds []int64 `json:"excludeObjectIds,omitempty"`
+
+	// Specifies a list of fully qualified names of the objects to be protected.
+	Objects []UdaProtectionGroupObjectParams `json:"objects" validate:"required"`
+
+	// Specifies the source Id of the objects to be protected.
+	SourceID *int64 `json:"sourceId" validate:"required"`
+}
+
+// NewSapHanaProtectionGroupParams : Instantiate SapHanaProtectionGroupParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewSapHanaProtectionGroupParams(delta string, objects []UdaProtectionGroupObjectParams, sourceID int64) (_model *SapHanaProtectionGroupParams, err error) {
+	_model = &SapHanaProtectionGroupParams{
+		Delta:    core.StringPtr(delta),
+		Objects:  objects,
+		SourceID: core.Int64Ptr(sourceID),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalSapHanaProtectionGroupParams unmarshals an instance of SapHanaProtectionGroupParams from the specified map of raw messages.
+func UnmarshalSapHanaProtectionGroupParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(SapHanaProtectionGroupParams)
+	err = core.UnmarshalPrimitive(m, "concurrency", &obj.Concurrency)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "concurrency-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "delta", &obj.Delta)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "delta-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "excludeObjectIds", &obj.ExcludeObjectIds)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "excludeObjectIds-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "objects", &obj.Objects, UnmarshalUdaProtectionGroupObjectParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "objects-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "sourceId", &obj.SourceID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceId-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// SapHanaSourceRegistrationParams : Specifies parameters to register a SAP HANA source.
+type SapHanaSourceRegistrationParams struct {
+	// Backint protocol version to be used during backup/restore.
+	BackintProtocolVersion *string `json:"backintProtocolVersion,omitempty"`
+
+	// Specifies the IPs/hostnames for the nodes forming the SAP HANA source cluster.
+	Hosts []string `json:"hosts" validate:"required"`
+
+	// Specifies the absolute path of scripts used to interact with the SAP HANA source.
+	ScriptDir *string `json:"scriptDir" validate:"required"`
+
+	// Specifies user friendly name for the source.
+	SourceName *string `json:"sourceName" validate:"required"`
+}
+
+// NewSapHanaSourceRegistrationParams : Instantiate SapHanaSourceRegistrationParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewSapHanaSourceRegistrationParams(hosts []string, scriptDir string, sourceName string) (_model *SapHanaSourceRegistrationParams, err error) {
+	_model = &SapHanaSourceRegistrationParams{
+		Hosts:      hosts,
+		ScriptDir:  core.StringPtr(scriptDir),
+		SourceName: core.StringPtr(sourceName),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalSapHanaSourceRegistrationParams unmarshals an instance of SapHanaSourceRegistrationParams from the specified map of raw messages.
+func UnmarshalSapHanaSourceRegistrationParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(SapHanaSourceRegistrationParams)
+	err = core.UnmarshalPrimitive(m, "backintProtocolVersion", &obj.BackintProtocolVersion)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "backintProtocolVersion-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "hosts", &obj.Hosts)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "hosts-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "scriptDir", &obj.ScriptDir)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "scriptDir-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "sourceName", &obj.SourceName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceName-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// SapOracleAgentParams : SapOracle agent parameters.
+type SapOracleAgentParams struct {
+	// Specifies the type of installer.
+	PackageType *string `json:"packageType" validate:"required"`
+}
+
+// Constants associated with the SapOracleAgentParams.PackageType property.
+// Specifies the type of installer.
+const (
+	SapOracleAgentParams_PackageType_Krpm = "kRPM"
+	SapOracleAgentParams_PackageType_Kscript = "kScript"
+)
+
+// NewSapOracleAgentParams : Instantiate SapOracleAgentParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewSapOracleAgentParams(packageType string) (_model *SapOracleAgentParams, err error) {
+	_model = &SapOracleAgentParams{
+		PackageType: core.StringPtr(packageType),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalSapOracleAgentParams unmarshals an instance of SapOracleAgentParams from the specified map of raw messages.
+func UnmarshalSapOracleAgentParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(SapOracleAgentParams)
+	err = core.UnmarshalPrimitive(m, "packageType", &obj.PackageType)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "packageType-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // Schedule : Specifies a schedule for actions to be taken.
 type Schedule struct {
 	// Specifies the time range within the days of the week.
@@ -37282,6 +40523,7 @@ const (
 	SearchFileRequestParams_SourceEnvironments_Kacropolis      = "kAcropolis"
 	SearchFileRequestParams_SourceEnvironments_Kaws            = "kAWS"
 	SearchFileRequestParams_SourceEnvironments_Kazure          = "kAzure"
+	SearchFileRequestParams_SourceEnvironments_Kdb2 = "kDB2"
 	SearchFileRequestParams_SourceEnvironments_Kelastifile     = "kElastifile"
 	SearchFileRequestParams_SourceEnvironments_Kexchange       = "kExchange"
 	SearchFileRequestParams_SourceEnvironments_Kflashblade     = "kFlashBlade"
@@ -38060,6 +41302,9 @@ type SearchObject struct {
 	// Specifies the parameters for Msssql object.
 	MssqlParams *SearchObjectMssqlParams `json:"mssqlParams,omitempty"`
 
+	// Object details for Oracle.
+	OracleParams *OracleObjectEntityParams `json:"oracleParams,omitempty"`
+
 	// Specifies the parameters for Physical object.
 	PhysicalParams *SearchObjectPhysicalParams `json:"physicalParams,omitempty"`
 
@@ -38089,8 +41334,11 @@ type SearchObject struct {
 // Constants associated with the SearchObject.Environment property.
 // Specifies the environment of the object.
 const (
+	SearchObject_Environment_Kdb2 = "kDB2"
+	SearchObject_Environment_Koracle = "kOracle"
 	SearchObject_Environment_Kphysical = "kPhysical"
-	SearchObject_Environment_Ksql      = "kSQL"
+	SearchObject_Environment_Ksaphana = "kSAPHANA"
+	SearchObject_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the SearchObject.ProtectionType property.
@@ -38213,6 +41461,11 @@ func UnmarshalSearchObject(m map[string]json.RawMessage, result interface{}) (er
 	err = core.UnmarshalModel(m, "mssqlParams", &obj.MssqlParams, UnmarshalSearchObjectMssqlParams)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "mssqlParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleParams", &obj.OracleParams, UnmarshalOracleObjectEntityParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleParams-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalModel(m, "physicalParams", &obj.PhysicalParams, UnmarshalSearchObjectPhysicalParams)
@@ -38369,6 +41622,9 @@ type SearchObjectSourceInfo struct {
 	// Specifies the parameters for Msssql object.
 	MssqlParams *SearchObjectSourceInfoMssqlParams `json:"mssqlParams,omitempty"`
 
+	// Object details for Oracle.
+	OracleParams *OracleObjectEntityParams `json:"oracleParams,omitempty"`
+
 	// Specifies the parameters for Physical object.
 	PhysicalParams *SearchObjectSourceInfoPhysicalParams `json:"physicalParams,omitempty"`
 }
@@ -38376,8 +41632,11 @@ type SearchObjectSourceInfo struct {
 // Constants associated with the SearchObjectSourceInfo.Environment property.
 // Specifies the environment of the object.
 const (
+	SearchObjectSourceInfo_Environment_Kdb2 = "kDB2"
+	SearchObjectSourceInfo_Environment_Koracle = "kOracle"
 	SearchObjectSourceInfo_Environment_Kphysical = "kPhysical"
-	SearchObjectSourceInfo_Environment_Ksql      = "kSQL"
+	SearchObjectSourceInfo_Environment_Ksaphana = "kSAPHANA"
+	SearchObjectSourceInfo_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the SearchObjectSourceInfo.ProtectionType property.
@@ -38500,6 +41759,11 @@ func UnmarshalSearchObjectSourceInfo(m map[string]json.RawMessage, result interf
 	err = core.UnmarshalModel(m, "mssqlParams", &obj.MssqlParams, UnmarshalSearchObjectSourceInfoMssqlParams)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "mssqlParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "oracleParams", &obj.OracleParams, UnmarshalOracleObjectEntityParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "oracleParams-error", common.GetComponentInfo())
 		return
 	}
 	err = core.UnmarshalModel(m, "physicalParams", &obj.PhysicalParams, UnmarshalSearchObjectSourceInfoPhysicalParams)
@@ -38683,9 +41947,12 @@ const (
 
 // Constants associated with the SearchObjectsOptions.Environments property.
 const (
+	SearchObjectsOptions_Environments_Kdb2 = "kDB2"
 	SearchObjectsOptions_Environments_Kkubernetes = "kKubernetes"
-	SearchObjectsOptions_Environments_Kphysical   = "kPhysical"
-	SearchObjectsOptions_Environments_Ksql        = "kSQL"
+	SearchObjectsOptions_Environments_Koracle = "kOracle"
+	SearchObjectsOptions_Environments_Kphysical = "kPhysical"
+	SearchObjectsOptions_Environments_Ksaphana = "kSAPHANA"
+	SearchObjectsOptions_Environments_Ksql = "kSQL"
 )
 
 // Constants associated with the SearchObjectsOptions.ProtectionTypes property.
@@ -39004,9 +42271,12 @@ const (
 
 // Constants associated with the SearchProtectedObjectsOptions.Environments property.
 const (
+	SearchProtectedObjectsOptions_Environments_Kdb2 = "kDB2"
 	SearchProtectedObjectsOptions_Environments_Kkubernetes = "kKubernetes"
-	SearchProtectedObjectsOptions_Environments_Kphysical   = "kPhysical"
-	SearchProtectedObjectsOptions_Environments_Ksql        = "kSQL"
+	SearchProtectedObjectsOptions_Environments_Koracle = "kOracle"
+	SearchProtectedObjectsOptions_Environments_Kphysical = "kPhysical"
+	SearchProtectedObjectsOptions_Environments_Ksaphana = "kSAPHANA"
+	SearchProtectedObjectsOptions_Environments_Ksql = "kSQL"
 )
 
 // Constants associated with the SearchProtectedObjectsOptions.SnapshotActions property.
@@ -39601,6 +42871,32 @@ func UnmarshalSharepointObjectParams(m map[string]json.RawMessage, result interf
 	return
 }
 
+// ShellKeyValuePair : Specifies key value pairs of shell variables which defines the restore shell environment.
+type ShellKeyValuePair struct {
+	// Specifies the name of the shell environment variable.
+	Key *string `json:"key,omitempty"`
+
+	// Specifies the value of the shell environment variable.
+	Value *string `json:"value,omitempty"`
+}
+
+// UnmarshalShellKeyValuePair unmarshals an instance of ShellKeyValuePair from the specified map of raw messages.
+func UnmarshalShellKeyValuePair(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(ShellKeyValuePair)
+	err = core.UnmarshalPrimitive(m, "key", &obj.Key)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "key-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "value", &obj.Value)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "value-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // SlaRule : Specifies an SLA rule for a specific Protection Group run type.
 type SlaRule struct {
 	// Specifies the type of run this rule should apply to.
@@ -39843,6 +43139,33 @@ func UnmarshalSnapshotTagInfo(m map[string]json.RawMessage, result interface{}) 
 	return
 }
 
+// SourceRacInfo : Specifies the source RAC information required for RAC-to- RAC alternate restore workflow. This is used to prevent
+// upscaling of target RAC and also for mapping source to target instances during pfile generation.
+type SourceRacInfo struct {
+	// Specifies the source RAC instance names used for mapping source to target instances during pfile generation.
+	InstanceNameVec []string `json:"instanceNameVec,omitempty"`
+
+	// Specifies the number of nodes in the source RAC.
+	NumberOfRacNodes *int64 `json:"numberOfRacNodes,omitempty"`
+}
+
+// UnmarshalSourceRacInfo unmarshals an instance of SourceRacInfo from the specified map of raw messages.
+func UnmarshalSourceRacInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(SourceRacInfo)
+	err = core.UnmarshalPrimitive(m, "instanceNameVec", &obj.InstanceNameVec)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "instanceNameVec-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "numberOfRacNodes", &obj.NumberOfRacNodes)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "numberOfRacNodes-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // SourceRegistrationResponseParams : Specifies the parameters which are common between all Protection Source registrations.
 type SourceRegistrationResponseParams struct {
 	// Source Registration ID. This can be used to retrieve, edit or delete the source registration.
@@ -39897,14 +43220,23 @@ type SourceRegistrationResponseParams struct {
 
 	// Specifies the parameters to register a Kubernetes source.
 	KubernetesParams *KubernetesSourceRegistrationParams `json:"kubernetesParams,omitempty"`
+
+	// Specifies parameters to register a DB2 source.
+	Db2Params *DB2SourceRegistrationParams `json:"db2Params,omitempty"`
+
+	// Specifies parameters to register a SAP HANA source.
+	SapHanaParams *SapHanaSourceRegistrationParams `json:"sapHanaParams,omitempty"`
 }
 
 // Constants associated with the SourceRegistrationResponseParams.Environment property.
 // Specifies the environment type of the Protection Source.
 const (
+	SourceRegistrationResponseParams_Environment_Kdb2 = "kDB2"
 	SourceRegistrationResponseParams_Environment_Kkubernetes = "kKubernetes"
-	SourceRegistrationResponseParams_Environment_Kphysical   = "kPhysical"
-	SourceRegistrationResponseParams_Environment_Ksql        = "kSQL"
+	SourceRegistrationResponseParams_Environment_Koracle = "kOracle"
+	SourceRegistrationResponseParams_Environment_Kphysical = "kPhysical"
+	SourceRegistrationResponseParams_Environment_Ksaphana = "kSAPHANA"
+	SourceRegistrationResponseParams_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the SourceRegistrationResponseParams.AuthenticationStatus property.
@@ -39999,6 +43331,16 @@ func UnmarshalSourceRegistrationResponseParams(m map[string]json.RawMessage, res
 	err = core.UnmarshalModel(m, "kubernetesParams", &obj.KubernetesParams, UnmarshalKubernetesSourceRegistrationParams)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "kubernetesParams-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "db2Params", &obj.Db2Params, UnmarshalDB2SourceRegistrationParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "db2Params-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "sapHanaParams", &obj.SapHanaParams, UnmarshalSapHanaSourceRegistrationParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sapHanaParams-error", common.GetComponentInfo())
 		return
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
@@ -41177,6 +44519,102 @@ func UnmarshalTaggedSnapshotInfo(m map[string]json.RawMessage, result interface{
 	return
 }
 
+// TargetRacConfigParams : Specifies the parameters that are needed for RAC to RAC alternate restore.
+type TargetRacConfigParams struct {
+	// Specifies path where spfile will be created for the target RAC. The Path must be in a shared location so that all
+	// nodes can access it e.g. ASM path. This is a required field to run RAC alternate restore but optional when fetching
+	// target RAC pfile.
+	SpfileLocation *string `json:"spfileLocation,omitempty"`
+
+	// Specifies list of nodes that will be part of the target RAC environment. This will be used in srvctl command to add
+	// instances to the target RAC.
+	TargetRacNodeInfoVec []TargetRacNodeInfo `json:"targetRacNodeInfoVec" validate:"required"`
+}
+
+// NewTargetRacConfigParams : Instantiate TargetRacConfigParams (Generic Model Constructor)
+func (*BackupRecoveryV1) NewTargetRacConfigParams(targetRacNodeInfoVec []TargetRacNodeInfo) (_model *TargetRacConfigParams, err error) {
+	_model = &TargetRacConfigParams{
+		TargetRacNodeInfoVec: targetRacNodeInfoVec,
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalTargetRacConfigParams unmarshals an instance of TargetRacConfigParams from the specified map of raw messages.
+func UnmarshalTargetRacConfigParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(TargetRacConfigParams)
+	err = core.UnmarshalPrimitive(m, "spfileLocation", &obj.SpfileLocation)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "spfileLocation-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "targetRacNodeInfoVec", &obj.TargetRacNodeInfoVec, UnmarshalTargetRacNodeInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "targetRacNodeInfoVec-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
+// TargetRacNodeInfo : Specifies host level details for a node participating in the target RAC.
+type TargetRacNodeInfo struct {
+	// Specifies agent id of the host which will be part of the target RAC.
+	HostAgentID *string `json:"hostAgentId" validate:"required"`
+
+	// Specifies fqdn of the target RAC node. This will be calculated later at magneto. This will not be filled by UI.
+	HostFqdn *string `json:"hostFqdn,omitempty"`
+
+	// Specifies Oracle source instance that we will map to this node.
+	SourceInstanceName *string `json:"sourceInstanceName,omitempty"`
+
+	// Specifies Oracle instance name that will run on this RAC node.
+	TargetInstanceName *string `json:"targetInstanceName" validate:"required"`
+}
+
+// NewTargetRacNodeInfo : Instantiate TargetRacNodeInfo (Generic Model Constructor)
+func (*BackupRecoveryV1) NewTargetRacNodeInfo(hostAgentID string, targetInstanceName string) (_model *TargetRacNodeInfo, err error) {
+	_model = &TargetRacNodeInfo{
+		HostAgentID: core.StringPtr(hostAgentID),
+		TargetInstanceName: core.StringPtr(targetInstanceName),
+	}
+	err = core.ValidateStruct(_model, "required parameters")
+	if err != nil {
+		err = core.SDKErrorf(err, "", "model-missing-required", common.GetComponentInfo())
+	}
+	return
+}
+
+// UnmarshalTargetRacNodeInfo unmarshals an instance of TargetRacNodeInfo from the specified map of raw messages.
+func UnmarshalTargetRacNodeInfo(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(TargetRacNodeInfo)
+	err = core.UnmarshalPrimitive(m, "hostAgentId", &obj.HostAgentID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "hostAgentId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "hostFqdn", &obj.HostFqdn)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "hostFqdn-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "sourceInstanceName", &obj.SourceInstanceName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceInstanceName-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "targetInstanceName", &obj.TargetInstanceName)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "targetInstanceName-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // TargetSchedule : Specifies a schedule fregquency and schedule unit for copying Snapshots to backup targets.
 type TargetSchedule struct {
 	// Specifies the frequency that Snapshots should be copied to the specified target. Used in combination with
@@ -41531,8 +44969,11 @@ type TeamsItemSourceInfo struct {
 // Constants associated with the TeamsItemSourceInfo.Environment property.
 // Specifies the environment of the object.
 const (
+	TeamsItemSourceInfo_Environment_Kdb2 = "kDB2"
+	TeamsItemSourceInfo_Environment_Koracle = "kOracle"
 	TeamsItemSourceInfo_Environment_Kphysical = "kPhysical"
-	TeamsItemSourceInfo_Environment_Ksql      = "kSQL"
+	TeamsItemSourceInfo_Environment_Ksaphana = "kSAPHANA"
+	TeamsItemSourceInfo_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the TeamsItemSourceInfo.ProtectionType property.
@@ -42980,6 +46421,32 @@ func UnmarshalUdaOnPremSearchParams(m map[string]json.RawMessage, result interfa
 	return
 }
 
+// UdaProtectionGroupObjectParams : Specifies the Universal Data Adapter object details.
+type UdaProtectionGroupObjectParams struct {
+	// Specifies the ID of the object.
+	ID *int64 `json:"id,omitempty"`
+
+	// Specifies the fully qualified name of the object.
+	Name *string `json:"name,omitempty"`
+}
+
+// UnmarshalUdaProtectionGroupObjectParams unmarshals an instance of UdaProtectionGroupObjectParams from the specified map of raw messages.
+func UnmarshalUdaProtectionGroupObjectParams(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(UdaProtectionGroupObjectParams)
+	err = core.UnmarshalPrimitive(m, "id", &obj.ID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "id-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "name", &obj.Name)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "name-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
+}
+
 // UdaSourceCapabilities : UdaSourceCapabilities struct
 type UdaSourceCapabilities struct {
 	AutoLogBackup *bool `json:"autoLogBackup,omitempty"`
@@ -43145,6 +46612,24 @@ func UnmarshalUniqueGlobalID(m map[string]json.RawMessage, result interface{}) (
 	}
 	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
 	return
+}
+
+// UnregisterConnectorAgentOptions : The UnregisterConnectorAgent options.
+type UnregisterConnectorAgentOptions struct {
+
+	// Allows users to set headers on API requests.
+	Headers map[string]string
+}
+
+// NewUnregisterConnectorAgentOptions : Instantiate UnregisterConnectorAgentOptions
+func (*BackupRecoveryV1) NewUnregisterConnectorAgentOptions() *UnregisterConnectorAgentOptions {
+	return &UnregisterConnectorAgentOptions{}
+}
+
+// SetHeaders : Allow user to set Headers
+func (options *UnregisterConnectorAgentOptions) SetHeaders(param map[string]string) *UnregisterConnectorAgentOptions {
+	options.Headers = param
+	return options
 }
 
 // UpdateArchivalSnapshotConfig : Specifies the params to perform actions on archival snapshots taken by a Protection Group Run.
@@ -43516,6 +47001,15 @@ type UpdateProtectionGroupOptions struct {
 	// Specifies the advanced configuration for a protection job.
 	AdvancedConfigs []KeyValuePair `json:"advancedConfigs,omitempty"`
 
+	// Specifies parameters related to the DB2 Protection job.
+	Db2Params *DB2ProtectionGroupParams `json:"db2Params,omitempty"`
+
+	// Specifies the parameters to create Oracle Protection Group.
+	OracleParams *OracleProtectionGroupParams `json:"oracleParams,omitempty"`
+
+	// Specifies parameters related to the SAP HANA Protection job.
+	SapHanaParams *SapHanaProtectionGroupParams `json:"sapHanaParams,omitempty"`
+
 	PhysicalParams *PhysicalProtectionGroupParams `json:"physicalParams,omitempty"`
 
 	// Specifies the parameters specific to MSSQL Protection Group.
@@ -43524,16 +47018,19 @@ type UpdateProtectionGroupOptions struct {
 	// Specifies the parameters which are related to Kubernetes Protection Groups.
 	KubernetesParams *KubernetesProtectionGroupParams `json:"kubernetesParams,omitempty"`
 
-	// Allows users to set headers on API requests.
+	// Allows users to set headers on API requests
 	Headers map[string]string
 }
 
 // Constants associated with the UpdateProtectionGroupOptions.Environment property.
 // Specifies the environment type of the Protection Group.
 const (
+	UpdateProtectionGroupOptions_Environment_Kdb2 = "kDB2"
 	UpdateProtectionGroupOptions_Environment_Kkubernetes = "kKubernetes"
-	UpdateProtectionGroupOptions_Environment_Kphysical   = "kPhysical"
-	UpdateProtectionGroupOptions_Environment_Ksql        = "kSQL"
+	UpdateProtectionGroupOptions_Environment_Koracle = "kOracle"
+	UpdateProtectionGroupOptions_Environment_Kphysical = "kPhysical"
+	UpdateProtectionGroupOptions_Environment_Ksaphana = "kSAPHANA"
+	UpdateProtectionGroupOptions_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the UpdateProtectionGroupOptions.Priority property.
@@ -43669,6 +47166,24 @@ func (_options *UpdateProtectionGroupOptions) SetPausedNote(pausedNote string) *
 // SetAdvancedConfigs : Allow user to set AdvancedConfigs
 func (_options *UpdateProtectionGroupOptions) SetAdvancedConfigs(advancedConfigs []KeyValuePair) *UpdateProtectionGroupOptions {
 	_options.AdvancedConfigs = advancedConfigs
+	return _options
+}
+
+// SetDb2Params : Allow user to set Db2Params
+func (_options *UpdateProtectionGroupOptions) SetDb2Params(db2Params *DB2ProtectionGroupParams) *UpdateProtectionGroupOptions {
+	_options.Db2Params = db2Params
+	return _options
+}
+
+// SetOracleParams : Allow user to set OracleParams
+func (_options *UpdateProtectionGroupOptions) SetOracleParams(oracleParams *OracleProtectionGroupParams) *UpdateProtectionGroupOptions {
+	_options.OracleParams = oracleParams
+	return _options
+}
+
+// SetSapHanaParams : Allow user to set SapHanaParams
+func (_options *UpdateProtectionGroupOptions) SetSapHanaParams(sapHanaParams *SapHanaProtectionGroupParams) *UpdateProtectionGroupOptions {
+	_options.SapHanaParams = sapHanaParams
 	return _options
 }
 
@@ -44040,22 +47555,31 @@ type UpdateProtectionSourceRegistrationOptions struct {
 	// Specifies the end time of attempt in Unix epoch Timestamp(in microseconds) for an object.
 	LastModifiedTimestampUsecs *int64 `json:"lastModifiedTimestampUsecs,omitempty"`
 
+	// Specifies parameters to register a DB2 source.
+	Db2Params *DB2SourceRegistrationParams `json:"db2Params,omitempty"`
+
+	// Specifies parameters to register a SAP HANA source.
+	SapHanaParams *SapHanaSourceRegistrationParams `json:"sapHanaParams,omitempty"`
+
 	// Specifies parameters to register physical server.
 	PhysicalParams *PhysicalSourceRegistrationParams `json:"physicalParams,omitempty"`
 
 	// Specifies the parameters to register a Kubernetes source.
 	KubernetesParams *KubernetesSourceRegistrationParams `json:"kubernetesParams,omitempty"`
 
-	// Allows users to set headers on API requests.
+	// Allows users to set headers on API requests
 	Headers map[string]string
 }
 
 // Constants associated with the UpdateProtectionSourceRegistrationOptions.Environment property.
 // Specifies the environment type of the Protection Source.
 const (
+	UpdateProtectionSourceRegistrationOptions_Environment_Kdb2 = "kDB2"
 	UpdateProtectionSourceRegistrationOptions_Environment_Kkubernetes = "kKubernetes"
-	UpdateProtectionSourceRegistrationOptions_Environment_Kphysical   = "kPhysical"
-	UpdateProtectionSourceRegistrationOptions_Environment_Ksql        = "kSQL"
+	UpdateProtectionSourceRegistrationOptions_Environment_Koracle = "kOracle"
+	UpdateProtectionSourceRegistrationOptions_Environment_Kphysical = "kPhysical"
+	UpdateProtectionSourceRegistrationOptions_Environment_Ksaphana = "kSAPHANA"
+	UpdateProtectionSourceRegistrationOptions_Environment_Ksql = "kSQL"
 )
 
 // NewUpdateProtectionSourceRegistrationOptions : Instantiate UpdateProtectionSourceRegistrationOptions
@@ -44136,6 +47660,18 @@ func (_options *UpdateProtectionSourceRegistrationOptions) SetDataSourceConnecti
 // SetLastModifiedTimestampUsecs : Allow user to set LastModifiedTimestampUsecs
 func (_options *UpdateProtectionSourceRegistrationOptions) SetLastModifiedTimestampUsecs(lastModifiedTimestampUsecs int64) *UpdateProtectionSourceRegistrationOptions {
 	_options.LastModifiedTimestampUsecs = core.Int64Ptr(lastModifiedTimestampUsecs)
+	return _options
+}
+
+// SetDb2Params : Allow user to set Db2Params
+func (_options *UpdateProtectionSourceRegistrationOptions) SetDb2Params(db2Params *DB2SourceRegistrationParams) *UpdateProtectionSourceRegistrationOptions {
+	_options.Db2Params = db2Params
+	return _options
+}
+
+// SetSapHanaParams : Allow user to set SapHanaParams
+func (_options *UpdateProtectionSourceRegistrationOptions) SetSapHanaParams(sapHanaParams *SapHanaSourceRegistrationParams) *UpdateProtectionSourceRegistrationOptions {
+	_options.SapHanaParams = sapHanaParams
 	return _options
 }
 
@@ -44686,6 +48222,85 @@ func (_options *UpdateUserOptions) SetUsername(username string) *UpdateUserOptio
 func (options *UpdateUserOptions) SetHeaders(param map[string]string) *UpdateUserOptions {
 	options.Headers = param
 	return options
+}
+
+// UpgradeConnectorAgentsOptions : The UpgradeConnectorAgents options.
+type UpgradeConnectorAgentsOptions struct {
+	// Specifies the tenants whose connector agents should be upgraded (all connections under each listed tenant).
+	TenantIds []string `json:"tenantIds,omitempty"`
+
+	// Specifies the specific connections whose connector agents should be upgraded.
+	ConnectionIds []int64 `json:"connectionIds,omitempty"`
+
+	// When true or omitted, the upgrade is retried indefinitely until it succeeds. When false, the cluster retries up to 3
+	// times before giving up.
+	RetryForever *bool `json:"retryForever,omitempty"`
+
+	// Allows users to set headers on API requests.
+	Headers map[string]string
+}
+
+// NewUpgradeConnectorAgentsOptions : Instantiate UpgradeConnectorAgentsOptions
+func (*BackupRecoveryV1) NewUpgradeConnectorAgentsOptions() *UpgradeConnectorAgentsOptions {
+	return &UpgradeConnectorAgentsOptions{}
+}
+
+// SetTenantIds : Allow user to set TenantIds
+func (_options *UpgradeConnectorAgentsOptions) SetTenantIds(tenantIds []string) *UpgradeConnectorAgentsOptions {
+	_options.TenantIds = tenantIds
+	return _options
+}
+
+// SetConnectionIds : Allow user to set ConnectionIds
+func (_options *UpgradeConnectorAgentsOptions) SetConnectionIds(connectionIds []int64) *UpgradeConnectorAgentsOptions {
+	_options.ConnectionIds = connectionIds
+	return _options
+}
+
+// SetRetryForever : Allow user to set RetryForever
+func (_options *UpgradeConnectorAgentsOptions) SetRetryForever(retryForever bool) *UpgradeConnectorAgentsOptions {
+	_options.RetryForever = core.BoolPtr(retryForever)
+	return _options
+}
+
+// SetHeaders : Allow user to set Headers
+func (options *UpgradeConnectorAgentsOptions) SetHeaders(param map[string]string) *UpgradeConnectorAgentsOptions {
+	options.Headers = param
+	return options
+}
+
+// UpgradeConnectorAgentsResponseBody : Response returned after accepting a connector agent upgrade request.
+type UpgradeConnectorAgentsResponseBody struct {
+	// UUID assigned to this upgrade run.
+	UpgradeID *strfmt.UUID `json:"upgradeId" validate:"required"`
+
+	// The tenant IDs for which an upgrade was requested.
+	TenantIds []string `json:"tenantIds,omitempty"`
+
+	// The connection IDs for which an upgrade was requested.
+	ConnectionIds []int64 `json:"connectionIds,omitempty"`
+}
+
+// UnmarshalUpgradeConnectorAgentsResponseBody unmarshals an instance of UpgradeConnectorAgentsResponseBody from the specified map of raw messages.
+func UnmarshalUpgradeConnectorAgentsResponseBody(m map[string]json.RawMessage, result interface{}) (err error) {
+	obj := new(UpgradeConnectorAgentsResponseBody)
+	err = core.UnmarshalPrimitive(m, "upgradeId", &obj.UpgradeID)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "upgradeId-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "tenantIds", &obj.TenantIds)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "tenantIds-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalPrimitive(m, "connectionIds", &obj.ConnectionIds)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "connectionIds-error", common.GetComponentInfo())
+		return
+	}
+	reflect.ValueOf(result).Elem().Set(reflect.ValueOf(obj))
+	return
 }
 
 // User : Specifies a user object.
@@ -46974,8 +50589,11 @@ type ObjectProgressInfo struct {
 // Constants associated with the ObjectProgressInfo.Environment property.
 // Specifies the environment of the object.
 const (
+	ObjectProgressInfo_Environment_Kdb2 = "kDB2"
+	ObjectProgressInfo_Environment_Koracle = "kOracle"
 	ObjectProgressInfo_Environment_Kphysical = "kPhysical"
-	ObjectProgressInfo_Environment_Ksql      = "kSQL"
+	ObjectProgressInfo_Environment_Ksaphana = "kSAPHANA"
+	ObjectProgressInfo_Environment_Ksql = "kSQL"
 )
 
 // Constants associated with the ObjectProgressInfo.Status property.
@@ -47790,6 +51408,13 @@ func UnmarshalConstructMetaInfoRequestKubernetesParams(m map[string]json.RawMess
 
 // ConstructMetaInfoRequestOracleParams : Oracle Params to construct meta info for alternate restore or clone.
 type ConstructMetaInfoRequestOracleParams struct {
+	// Specifies whether to fetch only source RAC info (number of RAC nodes and instance names). If false, the result will
+	// contain all 3 pfile parameter maps.
+	FetchRacInfoOnly *bool `json:"fetchRacInfoOnly,omitempty"`
+
+	// Specifies the parameters that are needed for RAC to RAC alternate restore.
+	TargetRacConfigParams *TargetRacConfigParams `json:"targetRacConfigParams,omitempty"`
+
 	// Specifies the base directory of Oracle at destination.
 	BaseDir *string `json:"baseDir,omitempty"`
 
@@ -47818,6 +51443,16 @@ type ConstructMetaInfoRequestOracleParams struct {
 // UnmarshalConstructMetaInfoRequestOracleParams unmarshals an instance of ConstructMetaInfoRequestOracleParams from the specified map of raw messages.
 func UnmarshalConstructMetaInfoRequestOracleParams(m map[string]json.RawMessage, result interface{}) (err error) {
 	obj := new(ConstructMetaInfoRequestOracleParams)
+	err = core.UnmarshalPrimitive(m, "fetchRacInfoOnly", &obj.FetchRacInfoOnly)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "fetchRacInfoOnly-error", common.GetComponentInfo())
+		return
+	}
+	err = core.UnmarshalModel(m, "targetRacConfigParams", &obj.TargetRacConfigParams, UnmarshalTargetRacConfigParams)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "targetRacConfigParams-error", common.GetComponentInfo())
+		return
+	}
 	err = core.UnmarshalPrimitive(m, "baseDir", &obj.BaseDir)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "baseDir-error", common.GetComponentInfo())
@@ -48123,6 +51758,9 @@ func UnmarshalConstructMetaInfoResultKubernetesParams(m map[string]json.RawMessa
 
 // ConstructMetaInfoResultOracleParams : Specifies 3 Maps required to fill pfile text box.
 type ConstructMetaInfoResultOracleParams struct {
+	// Specifies the source RAC information required for RAC-to- RAC alternate restore workflow. This is used to prevent
+	// upscaling of target RAC and also for mapping source to target instances during pfile generation.
+	SourceRacInfo *SourceRacInfo `json:"sourceRacInfo,omitempty"`
 	// Specifies map for IBM controlled pfile params.
 	CohesityPfileParamMap []KeyValuePair `json:"cohesityPfileParamMap,omitempty"`
 
@@ -48136,6 +51774,11 @@ type ConstructMetaInfoResultOracleParams struct {
 // UnmarshalConstructMetaInfoResultOracleParams unmarshals an instance of ConstructMetaInfoResultOracleParams from the specified map of raw messages.
 func UnmarshalConstructMetaInfoResultOracleParams(m map[string]json.RawMessage, result interface{}) (err error) {
 	obj := new(ConstructMetaInfoResultOracleParams)
+	err = core.UnmarshalModel(m, "sourceRacInfo", &obj.SourceRacInfo, UnmarshalSourceRacInfo)
+	if err != nil {
+		err = core.SDKErrorf(err, "", "sourceRacInfo-error", common.GetComponentInfo())
+		return
+	}
 	err = core.UnmarshalModel(m, "cohesityPfileParamMap", &obj.CohesityPfileParamMap, UnmarshalKeyValuePair)
 	if err != nil {
 		err = core.SDKErrorf(err, "", "cohesityPfileParamMap-error", common.GetComponentInfo())
